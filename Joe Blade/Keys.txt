@@ -1,0 +1,6 @@
+Up/Jump: o
+Down: l
+Left: k
+Right: ;
+
+Fire: Space

@@ -1,0 +1,87 @@
+Porting Joe Blade to the Tatung Einstein
+
+This guide explains how to adapt Joe Blade - Players (1989) from the MSX to the Tatung Einstein, focusing on the technical process, 
+challenges, and solutions used to make the game run correctly on Einstein hardware.
+
+The Tatung Einstein is a Z80-based computer with excellent technical abilities that never saw the gaming spotlight it deserved. 
+Porting complex MSX titles to it is both a preservation effort and a way to explore what the system can still achieve.
+
+Preparing the Files and Workflow
+Before modifying the ROM, collect the essential source and batch files used in the conversion process:
+
+_compile.bat – builds the Einstein version (joeblade.com)
+Joe Blade - Players (1989) [2858].asm – disassembly used to identify IN/OUT instructions
+Joe Blade - Players (1989) [2858].rom – original MSX ROM
+joeblade.src – source used to create the unpacked Einstein binary
+joeblade_pck.src – creates joeblade.COM; unpacks data and starts the game
+msxROM.src – modified MSX ROM with Einstein-specific adjustments
+After disassembling the ROM, review any MSX-specific IN/OUT instructions and paging routines that will not run on the Einstein. 
+Joe Blade relies on ROM calls for memory paging, so those must be neutralized before the game can boot properly.
+
+The above files and more are attached to this guide and can be downloaded.
+
+Step 1: Patching the MSX VDP port writes and removing Memory Paging
+
+First off, patch all the "out (98h),a" port writes made to the MSX VDP port (98h), then strip out the MSX memory paging system. 
+The Einstein doesn’t handle MSX-style paging which will cause lockups.
+
+To patch the VDP calls, insert this block after the ;game specific start section of joeblade.src:
+
+        ;VDP port patching
+        ld      a,08h           ;08 is the VDP port on Tatung which is 98h on MSX
+        ld      (7248h+01h),a   ;line 11689 in .asm
+        ld      (808eh+01h),a   ;line 15313 in .asm
+        ld      (809bh+01h),a   ;search .asm for out     (98h),a
+        ld      (80ceh+01h),a   ;and replace 98h with .asm first column address value +01h to override the rom value
+        ld      (81a5h+01h),a   ;
+        ld      (82c2h+01h),a   ;repeat as many times as needed to
+        ld      (843eh+01h),a   ;replace the MSX VDP writes
+        ld      (8478h+01h),a
+        ld      (8a73h+01h),a
+        ld      (8caah+01h),a
+        ld      (8d3eh+01h),a
+        ld      (8d66h+01h),a
+
+        ld      b,40h           ;40h intead of the 20h on MSX (Line 16749)
+        ld      hl,8ab0h+01h    ;set address to be 8ab0h (Line 16752 in .asm)
+                                ;instead of 0e966h (Line 16748 in .asm)
+
+There are multiple writes to the VDP port further down the code, so instead of replicating
+each line we can fill the VDP ports using a loop
+
+Insert this block next:
+
+fillvdp ld      (hl),a          ;in .asm file, lines 16752 to 
+        inc     hl              ;lines 16941 are all VDP writes
+        inc     hl              ;to 98h. a is already set to 08h 
+        inc     hl              ;so write that to the VDP port instead
+        inc     hl
+        djnz    fillvdp         ;decrease until 0 (loop the above)
+ 
+To remove memory paging, insert this block:
+
+        ; remove memory paging from ROM
+        ld      hl,4010h        ; source address
+        ld      de,4011h        ; destination address
+        ld      bc,401eh-4010h-1  
+        ld      (hl),00h        ; write 00h byte to starting address (401BH)
+        ldir                    ; load, increment, repeat
+
+With these two changes, the Einstein can boot the modified game without locking up on unsupported routines. 
+This marks the first success in the conversion process.
+
+Step 2: Clearing the Music Work Area
+Even with sound restored, occasional glitches appeared — stray noise and looping notes. 
+These came from leftover data in the game’s music work area. Clearing this memory block manually solved it:
+
+ld      hl,0fa00h
+ld      de,0fa01h
+ld      bc,00ffh
+ld      (hl),l
+ldir                    ; clear music work area
+
+With this in place, the sound effects play cleanly and consistently from start to finish. Note: There is no music in this game.
+
+Final Results and Reflections
+After applying all the patches, Joe Blade runs smoothly on the Tatung Einstein — sound, responsive controls, and authentic gameplay. 
+The conversion preserves the feel of the original while showcasing the Einstein’s latent potential.

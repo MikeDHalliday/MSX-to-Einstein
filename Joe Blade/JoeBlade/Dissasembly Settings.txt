@@ -1,0 +1,3 @@
+Start: 16384
+End: 49152
+File Start: 16384
