@@ -1,0 +1,18 @@
+dZ80 2.0 Reference file from the disassembly of "F:\TE\Rom Conversion\bhead\Beach Head - Access Software (1985) [211].rom".
+
+Output Port Reference (2 entries)
+---------------------------------
+
+Output Port 002dh. 1 references:
+--------------------------------
+
+   2ecch: out     (2dh),a
+
+Output Port 00c0h. 1 references:
+--------------------------------
+
+   11fdh: out     (0c0h),a
+
+
+End of reference file for "F:\TE\Rom Conversion\bhead\Beach Head - Access Software (1985) [211].rom"
+

@@ -1,0 +1,45 @@
+packed  equ     1
+    if packed = 1
+		org		0180h
+    else
+		org		0100h
+        di
+    endif
+                                ;game specific code start
+        ld      hl,4020h
+        ld      de,4021h
+        ld      bc,4040h-4020h-1
+        ld      (hl),00h
+        ldir
+;                                ;game specific code end
+
+        ld      hl,ad1bbf       ;char table
+        ld      (0004h),hl
+        ld      (0f920h),hl
+        ld      hl,0808h        ;VDP ports
+        ld      (0006h),hl
+        ld      a,0c9h
+        ld      (0fd9ah),a      ;extra interrupt routine RET
+        ld      hl,adf3ae
+        ld      de,0f3aeh
+        ld      bc,copyln
+        ldir
+        call    setint
+    if packed = 0
+        defs    0153h-$
+    endif
+        ld      hl,strtmsx
+        ld      de,0038h
+        ld      bc,endmsx-strtmsx
+        ldir
+;        ld      hl,rst20
+        ld      de,0020h
+        ld      c,rst20ln
+        ldir
+
+        ld      hl,(4002h)
+        jp      (hl)
+
+        include "msxROM.src"
+		defs	4000h-$
+        incbin  "Beach Head - Access Software (1985) [211].rom"
