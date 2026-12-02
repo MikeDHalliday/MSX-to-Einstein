@@ -1,0 +1,192 @@
+To understand how **Elevator Action** works on the MSX, we need to look at the standard initialization and hardware access patterns found in early Taito MSX games. Since the original game code isn't in a text format in your file, I will break down the logic of those specific memory locations and instructions as they function on a standard MSX system.
+
+### 1. The Hijack Block ()
+
+In the original MSX ROM, these bytes are the very first thing executed after the ROM header.
+
+* **`F3` (DI)**: Disables interrupts. The game wants to ensure no BIOS routines interfere with its custom setup.
+
+
+* **`31 00 F3` (LD SP, $F300)**: This is a direct takeover of the MSX. It moves the **Stack Pointer** to `$F300`. On an MSX, this is right in the middle of the **System Variables** area. By doing this, the game essentially tells the MSX BIOS, "I am in charge now; forget your system variables".
+
+
+* **`ED 56` (IM 1)**: Sets **Interrupt Mode 1**. In this mode, whenever a VBlank occurs, the Z80 processor jumps directly to address `$0038`.
+
+
+
+### 2. The Hardware Jump Table ( and )
+
+These aren't instructions; they are **data constants** that the game's code refers to whenever it needs to "talk" to the video chip.
+
+* **Address  (Value )**: This is the **VRAM Data Port**. Whenever the MSX wants to send a sprite or a tile to the screen, it reads the value from this address (`$98`) and sends data to that I/O port.
+
+
+* 
+**Address  (Value )**: This is the **VDP Command/Status Port**. The game uses this to tell the video chip *where* in memory it is writing or to check if the "beam" has reached the bottom of the screen (VSync).
+
+
+
+### 3. The Initialization Subroutine ()
+
+In the original MSX code, the `CALL 4D59h` at address `$4016` performs the "Clean Slate" operation:
+
+* 
+**VRAM Clearing**: It loops through the entire 16KB of Video RAM and fills it with zeros to ensure there are no "artifacts" on the screen when the game starts.
+
+
+* 
+**Register Setup**: It sends a series of bytes to Port `$99` to set the MSX to **Screen Mode 2** (256x192 pixels with high color).
+
+
+* 
+**RAM Clearing**: It often wipes the MSX Work RAM (from `$C000` upwards) to ensure high scores and game variables start at zero.
+
+
+
+### 4. The VSync Polling Loops ( and )
+
+These are specific locations in the MSX code where the game "waits."
+
+* 
+**Instruction**: Typically an `IN A, ($99)` followed by a bit test.
+
+
+* **Purpose**: The MSX processor is much faster than the screen refresh. If the game tries to move an elevator or a bullet while the screen is still being drawn, you get "tearing." These lines force the Z80 to sit and spin until the TV screen is ready for the next frame.
+
+
+
+### 5. Sound Output ( and )
+
+These locations handle the **AY-3-8910 PSG** (Programmable Sound Generator).
+
+* On an MSX, sound is sent to ports **$A0** (Address) and **$A1** (Data).
+
+
+* The game code at these addresses picks up a frequency or volume value and "pokes" it into the sound chip to create the music and the gun-fire sound effects.
+
+
+
+By understanding these points, you can see that the MSX version of **Elevator Action** is a very "selfish" program—it ignores the built-in BIOS and talks directly to the chips to get every ounce of performance out of the Z80.
+
+
+To understand how **Elevator Action** functions on the MSX, we need to look at how it manages user input and the core game loop. On a standard MSX, the game bypasses the BIOS to communicate directly with the hardware for speed.
+
+### 1. Joystick and Keyboard Input ( and )
+
+The MSX uses an **AY-3-8910 PSG** (Programmable Sound Generator) chip not just for sound, but also to handle joystick ports.
+
+* 
+**Port **: The game writes a value to this port to select "Register 15" of the PSG, which controls I/O.
+
+
+* 
+**Port **: The game then reads from this port to check the status of the joystick or keyboard.
+
+
+* 
+**Input Logic**: On the MSX, the bits returned from port  represent directions (Up, Down, Left, Right) and buttons (Fire). If a bit is 0, the button is being pressed; if it is 1, it is released.
+
+
+
+### 2. The Sprite Attribute Table ( in VRAM)
+
+For a game like **Elevator Action**, moving characters (the spy, enemy agents, and the elevators) requires the **Sprite Attribute Table**.
+
+* 
+**Data Structure**: Each sprite has 4 bytes of data: Y-coordinate, X-coordinate, Pattern Number, and Color.
+
+
+* 
+**Updating Frames**: During every VSync (the loops at  and ), the game calculates the new positions for all moving objects and "pokes" these 4-byte sets into VRAM.
+
+
+
+### 3. The Main Game Loop ( onwards)
+
+Once the initialization at  is finished, the game enters its infinite "Main Loop" starting near .
+
+* 
+**Logic Execution**: The CPU calculates enemy AI, checks if a bullet has hit a player (collision detection), and updates the score.
+
+
+* 
+**Syncing**: The game then waits for the VDP to signal that the TV "beam" has finished drawing the current frame. This is why the `ea_sync` logic in your code is so important; it mimics the MSX behavior of acknowledging that a frame is done.
+
+
+
+### 4. End of Game and Game Over Logic
+
+When the player's lives reach zero, the game logic branches to a "Game Over" routine.
+
+* 
+**VRAM Rewrite**: The game writes the "GAME OVER" text tiles to the **Pattern Name Table** in VRAM.
+
+
+* 
+**PSG Silence**: The game sends "0" to the PSG volume registers to stop all music and sound effects.
+
+
+* 
+**Restart**: Finally, it jumps back to the title screen logic (usually back toward the  range) to wait for a new "Start" button press.
+
+
+
+By the end of the ROM binary, the MSX has completely handed over its hardware to the Taito engine, which manages every pixel and sound byte manually.
+
+To wrap up the technical walkthrough of the original **Elevator Action** MSX logic, let's look at how the game handles the final layer of its engine: the sprite patterns and the actual hardware interface for player movement.
+
+### 1. The Sprite Pattern Table ( in VRAM)
+
+While the Sprite Attribute Table () tells the MSX *where* to put a character, the **Sprite Pattern Table** contains the actual "shape" of the spy, the enemy agents, and the bullets.
+
+* **Data Format**: Each 16x16 sprite is defined by 32 bytes of data.
+* **Bitmasking**: On the MSX, a '1' in this data represents a colored pixel, and a '0' is transparent.
+* **Animation**: To make the spy look like he is walking, the game loop constantly swaps the pattern index in the Attribute Table, cycling through different 32-byte blocks in the Pattern Table.
+
+### 2. Reading the Player Input (The PSG/PPI Loop)
+
+The MSX doesn't have a dedicated "Joystick Port" CPU instruction; it uses the **AY-3-8910 PSG** and the **8255 PPI** (Programmable Peripheral Interface) chip to read inputs.
+
+* 
+**Step 1**: The game writes to Port  to select the PSG’s I/O register.
+
+
+* 
+**Step 2**: It then reads Port  to get the 8-bit status of the directions and buttons.
+
+
+* **The Logic**:
+* **Bit 0**: Up
+* **Bit 1**: Down
+* **Bit 2**: Left
+* **Bit 3**: Right
+* **Bit 4**: Button A (Shoot)
+
+
+
+### 3. Collision Detection and Game Logic
+
+After reading the input, the game enters its calculation phase:
+
+* **Position Check**: If "Right" is pressed, the game adds to the spy's X-coordinate.
+* **Collision**: The CPU compares the spy's X/Y coordinates against the coordinates of enemy bullets stored in RAM.
+* **Priority**: If a collision is detected, the game jumps to the "Death Animation" routine before the VSync loop at  ever runs.
+
+### 4. The Exit/Loop Closure
+
+The MSX engine is a closed system. Once it reaches the end of its logic for one frame:
+
+* 
+**Wait**: It spins in the VSync poll at .
+
+
+* 
+**Update**: It performs a rapid block transfer (using the ports at  and ) to move all the new positions into VRAM.
+
+
+* 
+**Repeat**: It jumps back to the start of the logic loop to begin the process for the next 1/60th of a second.
+
+
+
+Understanding this flow explains why your Einstein wrapper has to be so aggressive—the original MSX code is a relentless machine that expects absolute control over these specific ports and memory addresses.

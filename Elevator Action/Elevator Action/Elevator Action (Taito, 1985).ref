@@ -1,0 +1,49 @@
+dZ80 2.0 Reference file from the disassembly of "F:\TE\Rom Conversion\Elevator Action\Elevator Action (Taito, 1985).rom".
+
+Input Port Reference (7 entries)
+--------------------------------
+
+Input Port 005ah. 1 references:
+-------------------------------
+
+   8858h: in      a,(5ah)
+
+Input Port 009ah. 1 references:
+-------------------------------
+
+   9aa7h: in      a,(9ah)
+
+Input Port 00dah. 1 references:
+-------------------------------
+
+   7c57h: in      a,(0dah)
+
+Input Port 00dbh. 4 references:
+-------------------------------
+
+   8850h: in      a,(0dbh)
+   8852h: in      a,(0dbh)
+   8854h: in      a,(0dbh)
+   8856h: in      a,(0dbh)
+
+
+Output Port Reference (6 entries)
+---------------------------------
+
+Output Port 00a8h. 5 references:
+--------------------------------
+
+  0a66fh: out     (0a8h),a
+  0a674h: out     (0a8h),a
+  0a678h: out     (0a8h),a
+  0a67bh: out     (0a8h),a
+  0a683h: out     (0a8h),a
+
+Output Port 00d4h. 1 references:
+--------------------------------
+
+   7c11h: out     (0d4h),a
+
+
+End of reference file for "F:\TE\Rom Conversion\Elevator Action\Elevator Action (Taito, 1985).rom"
+
