@@ -1,0 +1,5 @@
+Left: k
+Right: ;
+Down: l 
+Up/Jump: o
+Punch: space
