@@ -1,0 +1,92 @@
+packed  equ     1
+    if packed = 1
+		org		0180h           ;packed memory start
+    else
+		org		0100h           ;unpacked memory start
+        di
+    endif
+
+;game specific code start - from .asm disassmbly file by dz80
+
+        ;VDP port patching
+        ld      a,08h           ;08 is the VDP port on Tatung which is 98h on MSX
+        ld      (7248h+01h),a   ;line 11689 in .asm
+        ld      (808eh+01h),a   ;line 15313 in .asm
+        ld      (809bh+01h),a   ;search .asm for out     (98h),a
+        ld      (80ceh+01h),a   ;and replace 98h with first column
+        ld      (81a5h+01h),a   ;+01h to override the rom value
+        ld      (82c2h+01h),a   ;repeat as many times as needed to
+        ld      (843eh+01h),a   ;replace the MSX VDP writes
+        ld      (8478h+01h),a
+        ld      (8a73h+01h),a
+        ld      (8caah+01h),a
+        ld      (8d3eh+01h),a
+        ld      (8d66h+01h),a
+
+        ld      b,40h           ;40h intead of the 20h on MSX (Line 16749)
+        ld      hl,8ab0h+01h    ;set address to be 8ab0h (Line 16752 in .asm)
+                                ;instead of 0e966h (Line 16748 in .asm)
+
+fillvdp ld      (hl),a          ;in .asm file, lines 16752 to 
+        inc     hl              ;lines 16941 are all VDP writes
+        inc     hl              ;to 98h. a is already set to 08h 
+        inc     hl              ;so write that to the VDP port instead
+        inc     hl
+        djnz    fillvdp         ;decrease until 0 (loop the above)
+ 
+        ld      hl,4010h        ;source address (line 23 in .asm)
+        ld      de,4011h        ;destination address (next available memory address)
+        ld      bc,401eh-4010h-1 ;length of block (line 28 in .asm - line 23 in .asm -1)
+        ld      (hl),00h        ;Writes a 00h byte to the starting address (4040h).
+        ldir                    ;Load, increment and repeat
+
+        ld      hl,0fa00h       ;move the game code to this start address
+        ld      de,0fa01h       ;and this end address
+        ld      bc,00ffh
+        ld      (hl),l
+        ldir                    ;Load, increment and repeat (move game code)
+
+;game specific code end
+
+;generic rom changes - on every rom file
+
+        ld      hl,ad1bbf       ;char table
+        ld      (0004h),hl
+        ld      (0f920h),hl
+        
+        ld      hl,0808h        ;Einstein VDP ports
+        ld      (0006h),hl
+
+        ld      a,0c9h
+        ld      (0fd9ah),a      ;extra interrupt routine RET
+        ld      (0fd9fh),a      ;60 Hz interrupt
+
+        ld      hl,adf3ae
+        ld      de,0f3aeh
+        ld      bc,copyln
+        ldir
+
+        call    setint
+    if packed = 0
+        defs    0153h-$
+    endif
+        ld      hl,strtmsx
+        ld      de,0038h
+        ld      bc,endmsx-strtmsx
+        ldir
+;        ld      hl,rst20
+        ld      de,0020h
+        ld      c,rst20ln
+        ldir
+
+        xor     a
+        ld      hl,3800h
+        ld      bc,0800h
+        call    tt0056          ;fill vram with specified byte
+
+        ld      hl,(4002h)
+        jp      (hl)
+
+        include "msxROM.src"
+		defs	4000h-$
+        incbin  "Joe Blade - Players (1989) [2858].rom"

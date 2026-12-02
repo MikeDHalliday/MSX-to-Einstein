@@ -1,0 +1,200 @@
+The attachment contains stuff used for converting an MSX1 game:
+
+_compile.bat - batch file was used to create the Tatung version of the MSX1 game
+Beach Head - Access Software (1985) [211].asm - 
+Beach Head - Access Software (1985) [211].rom Beach Head MSX ROM
+bhead.src - was used to create unpacked binary for Tatung version
+bhead_pck.src - was used to create BHEAD.COM, it does not do anything else, just unpack the packed data after loading, and start it
+msxROM.src - is the modified MSX ROM
+
+Conversion steps:
+1. download the selected 32KB game ROM
+2. disassembly the ROM, and check if it contains any IN/OUT instructions except ROM page in IN/OUT's in the beginning of the rom, and 
+VDP IN/OUT's if the VDP port got from 0007h or 0006h (Beach Head used ROM calls for memory paging)
+3. update bhead.src
+  - update ;game specific code start delete routine to remove MSX memory paging from the program, in this case it started at 4020h, and 
+  ended at
+   403fh
+  - update the correct ROM name into incbin  "Beach Head - Access Software (1985) [211].rom"
+4. update _bhead.bat with the appropriate file names
+5. start _bhead.bat
+6. copy the xxxx.COM file into disk image by EDIP
+
+
+I had to check and change all MSX1 port i/o (in a,(xx), out (xx),a) instructions in the MSX1 ROM, and some other modification to work on Tatung, 
+for converting games:
+This ROM can be used for those MSX1 games which are using only MSX1 ROM calls, and no port i/o (except those port i/o which are in the beginning 
+of the game and sets up memory config, these should be deleted). For these games the conversion is straight forward, there is a loader, only this
+ should be updated, the game file should be inserted, remove the memory config setting from the beginning of the game, and if i remember that's 
+ all
+The other batch of the games which are using port i/o for accessing MSX hw is more complicated, a substitute code should be written to all port
+i/o instrucions, except VDP, there only the port numbers have to be changed, because MSX1 uses different ports for VDP than Einstein.
+
+
+
+Full step by step guide - Windows only (Tested on Win 11)
+
+1. Download and install DZ80W - Windows GUI version
+2. Download and install Z88DK (Needs "install\bin" folder to be in the system path) - Needed for DLLs
+3. Download your MSX1 rom (32K max file size, otherwise it will be too big to run)
+4. Run DZ80w and use these options
+
+  Tick: opcodes, addresses, auto name output, relative comments and auto blank lines
+
+  Set Start to: 16384
+  Set End to: 49151 (32kb rom or 32767 for 16kb rom)
+  Set File Start to: 16384
+  Set Radix to: Hex
+
+  References: Tick Input and output to generate a file of where in/out IO is used (Optional).
+
+5. Browse for you 32Kb .ROM file
+
+6. Click Disassemble. The file is saved to the source folder.
+
+7. Edit the .ASM file - Lines should start at 4000.
+
+8. Update _compile.bat with the name of your game. Search and replace [game name] with the actual name of the game. 
+  Make sure you rename the other files exactly the same as in the _compile.bat file.
+
+  _compile.bat
+
+  sjasm [game name].src [game name].bin
+  epcompress -raw -m6 [game name].bin [game name].m6
+  sjasm [game name]_pck.src [game name].COM
+  pause
+
+  update _compile.bat to (Example of Tetris conversion)
+
+  sjasm tetris.src tetris.bin
+  epcompress -raw -m6 tetris.bin tetris.m6
+  sjasm tetris_pck.src tetris.COM
+  pause
+
+9. Rename [game name].src to the name of your game in _compile.bat
+
+10. Rename [game name]_pack.src to the name of the file in _compile.bat
+
+11. Edit your renamed [game name].src file and change the very last line (incbin) to be the name of the downloaded 32KB MSX rom file. 
+  Save the file.
+
+12. Edit your renamed [game name]_pack.src file and change the second to last line (packed incbin) to your renamed [game name].m6
+
+13. Edit the disassembled .asm file. It will be used to check if the game contains IN/OUT instructions.
+  except ROM page in IN/OUT's in the beginning of the rom, and VDP IN/OUT's if the VDP port address is either 0007h or 0006h. 
+  
+  You may find some header lines, then a blank line or a list of NOP (No operations).
+  This is usually the MSX memory paging and can be ignored.
+
+14. Edit your renamed [game name].src file and update as follows;
+
+Example: tetris.src
+
+Disassembly:
+
+; Disassembly of the file "F:\TE\Rom Conversion\Tetris\Tetris - Mirrorsoft (1987) [5288].rom"
+; 
+; CPU Type: Z80
+; 
+; Created with dZ80 2.0
+; 
+; on Thursday, 16 of October 2025 at 02:00 PM
+; 
+4000 41        ld      b,c
+4001 42        ld      b,d
+4002 1040      djnz    4044h            ; (+40h)
+4004 00        nop     
+4005 00        nop     
+4006 00        nop     
+4007 00        nop     
+4008 00        nop     
+4009 00        nop     
+400a 00        nop     
+400b 00        nop     
+400c 00        nop     
+400d 00        nop     
+400e 00        nop     
+400f 00        nop     
+4010 218040    ld      hl,4080h
+4013 1100c0    ld      de,0c000h
+4016 018300    ld      bc,0083h
+4019 edb0      ldir    
+401b cd00c0    call    0c000h
+401e af        xor     a
+401f 32dbf3    ld      (0f3dbh),a
+4022 3c        inc     a
+4023 00        nop     
+4024 32e9f3    ld      (0f3e9h),a
+4027 32eaf3    ld      (0f3eah),a
+402a 32ebf3    ld      (0f3ebh),a
+
+Main rom starts at 4010 ands at 401eh, so edit the file to be
+
+start_add  equ 4010h
+end_add    equ 4011h
+final_add  equ 401eh
+
+  ;game specific code start
+  
+    ;remove memory paging from Rom
+
+        ld      hl,start_add        ;source address
+        ld      de,end_add        ;destination address
+    
+    ;Calculates the length of the block to be moved/filled
+
+        ld      bc,final_add-start_add-1 ;length of block
+        ld      (hl),00h
+        ldir
+
+  ;game specific code end        
+
+If the game/rom uses port access for playing sounds and music, the included file has an additional section to allow access to the sound chip.
+
+  ;AY register patch code
+
+        ld      a,07fh          ;set AY control register value to keep enable keyboard
+        ld      (0a429h),a
+        ld      (0a436h),a
+        ld      (0a17ah),a
+        ld      hl,0a636h
+        ld      a,14h           ;there are 20 AY register groups at 0a636h
+ay7upd  ld      e,(hl)
+        inc     hl
+        ld      d,(hl)
+        inc     hl
+        ex      de,hl
+        ld      bc,0007h
+        add     hl,bc
+        set     6,(hl)          ;change AY control register values to keep enable keyboard
+        res     7,(hl)
+        ex      de,hl
+        ld      c,11h
+        add     hl,bc
+        dec     a
+        jr      nz,ay7upd
+
+        ld      a,02h           ;patch AY register value 02h instead of MSX AY register 0a0h
+        ld      (0a154h),a
+        ld      (0a161h),a
+        ld      (0a16eh),a
+        ld      (0a177h),a
+        inc     a               ;patch AY register value 03h instead of MSX AY register 0a1h
+        ld      (0a172h),a
+        ld      (0a17ch),a
+
+This was added for Tetris conversion so the music would play. It may or may not be needed for your specific game conversion.
+
+15. Save your changes.
+
+16. Run _compile.bat from an elevated/Admin command prompt and your converted rom should compile.
+
+17. If you get 0 errors, use EDIP to write an Einstein compatible .DSK image for use in Mame. you can use the .DSK file in this folder as the
+  basis of your blank disk image, ready to inject your new .COM file.
+
+18. Insert your .DSK image into MAME under the Einstein TC01 floppy and run the Einstein emulator.
+
+
+If your game crashes, you will need to do some debugging of your code and update where neccessary.
+
+If you game runs, CONGRATULATIONS, you have created some new software for the Tatung Einstein!

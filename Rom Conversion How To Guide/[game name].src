@@ -1,0 +1,117 @@
+packed  equ     1
+    if packed = 1
+		org		0180h
+    else
+		org		0100h
+        di
+    endif
+        
+        ;game specific code start
+
+        ;remove memory paging from individual rom
+
+        ;Tetris Rom
+;        ld      hl,4010h        ;source address
+;        ld      de,4011h        ;destination addres
+        ;Calculates the length of the block to be moved/filled
+;        ld      bc,401eh-4010h-1
+
+        ;Double Dragon Rom
+;        ld      hl,4016h        ;source address
+;        ld      de,4017h        ;destination address
+        ;Calculates the length of the block to be moved/filled    
+;        ld      bc,4037h-4016h-1  
+
+        ;Joe Blade Rom
+;        ld      a,02h           ;patch AY register value 02h instead of MSX AY register 0a8h
+        
+;        ld      (0407ch+01h),a  ;out
+;        ld      (04091h+01h),a  ;out
+;        ld      (040a6h+01h),a  ;out
+;        ld      (040c0h+01h),a  ;out
+
+                                 ;patch AY register value 03h instead of MSX AY register 0a1h
+;        ld      a,0cdh          ;call
+;        ld      hl,AYwrite_C
+;        ld      (6c2fh),a
+;        ld      (6c30h),hl
+;        ld      a,3eh
+
+;        ld      (824eh),a
+;        ld      (824fh),hl      ;patch pop hl, ei, ret to jump to pop hl, ei, reti in ROM
+;        ld      hl,0fa00h
+;        ld      de,0fa01h
+;        ld      bc,00ffh
+;        ld      (hl),l
+;        ldir                    ;clear music work area
+
+        ;generic code
+        ld      (hl),00h        ;Writes a 00h byte to the starting address (401BH).
+        ldir                    ;Load and Increment and Repeat.
+        
+        
+        ;AY register patch code
+
+        ;patch values for Tetris Rom
+;        ld      a,07fh          ;set AY control register value to keep enable keyboard
+;        ld      (0a429h),a
+;        ld      (0a436h),a
+;        ld      (0a17ah),a
+;        ld      hl,0a636h
+;        ld      a,14h           ;there are 20 AY register groups at 0a636h
+;ay7upd  ld      e,(hl)
+;        inc     hl
+;        ld      d,(hl)
+;        inc     hl
+;        ex      de,hl
+;        ld      bc,0007h
+;        add     hl,bc
+;        set     6,(hl)          ;change AY control register values to keep enable keyboard
+;        res     7,(hl)
+;        ex      de,hl
+;        dec     a
+;        jr      nz,ay7upd
+
+;        ld      a,02h           ;patch AY register value 02h instead of MSX AY register 0a0h
+;        ld      (0a154h),a
+;        ld      (0a161h),a
+;        ld      (0a16eh),a
+;        ld      (0a177h),a
+;        inc     a               ;patch AY register value 03h instead of MSX AY register 0a1h
+;        ld      (0a172h),a
+;        ld      (0a17ch),a
+        
+        ;game specific code end
+
+        ld      hl,ad1bbf       ;char table
+        ld      (0004h),hl
+        ld      (0f920h),hl
+        ld      hl,0808h        ;VDP ports
+        ld      (0007h),hl
+        ld      a,0c9h
+        ld      (0fd9ah),a      ;extra interrupt routine RET
+        ld      hl,adf3ae
+        ld      de,0f3aeh
+        ld      bc,copyln
+        ldir
+        call    setint
+    if packed = 0
+        defs    0153h-$
+    endif
+        ld      hl,strtmsx
+        ld      de,0038h
+        ld      bc,endmsx-strtmsx
+        ldir
+
+;        ld      hl,rst20
+
+        ld      de,0020h
+        ld      c,rst20ln
+        ldir
+
+        ld      hl,(4002h)
+        jp      (hl)
+
+        include "msxROM.src"
+		defs	4000h-$
+        incbin  "[32kb msx1 rom name].rom"
