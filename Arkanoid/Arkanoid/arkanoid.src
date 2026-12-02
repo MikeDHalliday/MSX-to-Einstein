@@ -1,0 +1,71 @@
+packed  equ     1
+    if packed = 1
+		org		0180h
+    else
+		org		0100h
+        di
+    endif
+
+;game specific code start
+
+        ld      a,0c3h          ;jp
+        ld      hl,AYwrite      ;patch AY write
+        ld      (0b58ch),a
+        ld      (0b58dh),hl
+        
+        ld      hl,4030h        ;source address
+        ld      de,4031h        ;destination address
+        ld      bc,4038h-4030h-1 ;length of block
+        ld      (hl),00h        ;Writes a 00h byte to the starting address (4040h).
+        ldir                    ;Load, increment and repeat
+
+        ld      hl,0fa00h
+        ld      de,0fa01h
+        ld      bc,00ffh
+        ld      (hl),l
+        ldir                    ;Load, increment and repeat
+
+
+
+;game specific code end
+
+        ld      hl,ad1bbf       ;char table
+        ld      (0004h),hl
+        ld      (0f920h),hl
+        
+        ld      hl,0808h        ;Einstein VDP ports
+        ld      (0006h),hl
+
+        ld      a,0c9h
+        ld      (0fd9ah),a      ;extra interrupt routine RET
+        ld      (0fd9fh),a      ;60 Hz interrupt
+
+        ld      hl,adf3ae
+        ld      de,0f3aeh
+        ld      bc,copyln
+        ldir
+
+        call    setint
+    if packed = 0
+        defs    0153h-$
+    endif
+        ld      hl,strtmsx
+        ld      de,0038h
+        ld      bc,endmsx-strtmsx
+        ldir
+;        ld      hl,rst20
+        ld      de,0020h
+        ld      c,rst20ln
+        ldir
+
+        xor     a
+        ld      hl,3800h
+        ld      bc,0800h
+        call    tt0056          ;fill vram with specified byte
+
+        ld      hl,(4002h)
+        jp      (hl)
+
+        include "msxROM.src"
+		defs	4000h-$
+        incbin  "Arkanoid (1986)(Taito)[a2].rom"
