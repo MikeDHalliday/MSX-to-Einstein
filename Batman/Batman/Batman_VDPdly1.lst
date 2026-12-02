@@ -1,0 +1,892 @@
+001   0000             ;batman0.rom 4000h-7fffh starts at 4010h
+002   0000             ;batman1.rom 8000h-bfffh
+003   0000             ;batman3.rom 8000h-bfffh
+004   0000             ;batman2.rom 8000h-bfffh
+005   0000             
+006   0000             packed  equ     0
+007   0000                 if packed = 1
+008   0000~            		org		0180h
+009   0000                 else
+010   0000             		org		0100h
+011   0100                 endif
+012   0100 C3 80 A8            jp      a1a880
+013   0103                     incbin  "batman0.rom",0103h,3f00h-03h
+014   4000                     incbin  "batman2.rom",0000h,4000h
+015   8000                     incbin  "batman1.rom",0000h,2880h
+016   A880             
+017   A880                     defs    0a880h-$
+018   A880 F3          a1a880  di
+019   A881 21 9A FD            ld      hl,0fd9ah
+020   A884 11 9B FD            ld      de,0fd9bh
+021   A887 01 3A 02            ld      bc,023ah
+022   A88A 36 C9               ld      (hl),0c9h
+023   A88C ED B0               ldir
+024   A88E 31 80 F3            ld      sp,0f380h
+025   A891             
+026   A891 21 E8 C7            ld      hl,ad4445
+027   A894 11 45 04            ld      de,0445h
+028   A897 01 4F 01            ld      bc,ad4445l
+029   A89A ED B0               ldir
+030   A89C             ;        ld      hl,ad4619
+031   A89C 11 19 06            ld      de,0619h
+032   A89F 01 27 00            ld      bc,ad4619l
+033   A8A2 ED B0               ldir
+034   A8A4             ;        ld      hl,ad469c
+035   A8A4 11 9C 06            ld      de,069ch
+036   A8A7 01 18 00            ld      bc,ad469cl
+037   A8AA ED B0               ldir
+038   A8AC                     
+039   A8AC 21 9B A9            ld      hl,a1ad00
+040   A8AF 11 00 F0            ld      de,0f000h
+041   A8B2 01 F8 00            ld      bc,lnf000
+042   A8B5 ED B0               ldir    
+043   A8B7             ;        ld      hl,a1af00
+044   A8B7 11 00 F2            ld      de,0f200h
+045   A8BA 01 AD 00            ld      bc,lnf200
+046   A8BD ED B0               ldir    
+047   A8BF             
+048   A8BF 21 00 1B            ld      hl,1b00h        ;clear sprite table
+049   A8C2 AF          clrsprt xor     a
+050   A8C3 CD 47 F0            call    a1ad99
+051   A8C6 23                  inc     hl
+052   A8C7 CB 7D               bit     7,l
+053   A8C9 28 F7               jr      z,clrsprt
+054   A8CB             
+055   A8CB CD 6F A9            call    setint
+056   A8CE             
+057   A8CE CD 9B A9            call    a1ad00          ;unpack screen 0f000h
+058   A8D1 21 ED 4D            ld      hl,4dedh        ;reti
+059   A8D4 22 38 00            ld      (0038h),hl
+060   A8D7             
+061   A8D7 0E FE       ada9da  ld      c,0ffh-01h
+062   A8D9 CD AE F0            call    readkey
+063   A8DC 2F                  cpl
+064   A8DD E6 40               and     40h             ;space
+065   A8DF 28 F6               jr      z,ada9da
+066   A8E1 0E 7F               ld      c,0ffh-80h
+067   A8E3 CD AE F0            call    readkey
+068   A8E6 2F                  cpl
+069   A8E7 E6 04               and     04h             ;B
+070   A8E9 28 03               jr      z,adaa0a
+071   A8EB             
+072   A8EB             ;ada9da  xor     a
+073   A8EB             ;        call    00d8h            ;read joytick0 fire
+074   A8EB             ;        ld      b,a
+075   A8EB             ;        ld      a,01h
+076   A8EB             ;        push    bc
+077   A8EB             ;        call    00d8h            ;read joytick1 fire
+078   A8EB             ;        pop     bc
+079   A8EB             ;        ld      c,a
+080   A8EB             ;        ld      a,02h            ;read joytick2 fire
+081   A8EB             ;        push    bc
+082   A8EB             ;        call    00d8h
+083   A8EB             ;        pop     bc
+084   A8EB             ;        or      c
+085   A8EB             ;        or      b
+086   A8EB             ;        jr      z,ada9da
+087   A8EB             ;        ld      a,02h
+088   A8EB             ;        call    0141h            ;read keyrow
+089   A8EB             ;        cpl     
+090   A8EB             ;        rlca    
+091   A8EB             ;        jr      nc,adaa0a       ;B
+092   A8EB             ;        ld      a,04h
+093   A8EB             ;        call    0141h            ;read keyrow
+094   A8EB             ;        cpl     
+095   A8EB             ;        and     88h
+096   A8EB             ;        cp      88h
+097   A8EB             ;        jr      nz,adaa0a       ;R N
+098   A8EB 32 F4 A8            ld      (adc374+1),a     ;cheat
+099   A8EE F3          adaa0a  di      
+100   A8EF CD 5E F0            call    a1adb4           ;screen off
+101   A8F2 F3                  di      
+102   A8F3 3E 00       adc374  ld      a,00h            ;cheat
+103   A8F5 B7                  or      a
+104   A8F6 28 14               jr      z,adaa42         ;no cheat
+105   A8F8 97                  sub     a
+106   A8F9 32 97 1A            ld      (1a97h),a
+107   A8FC 32 98 1A            ld      (1a98h),a
+108   A8FF 32 99 1A            ld      (1a99h),a
+109   A902 3E 37               ld      a,37h
+110   A904 32 9A 1A            ld      (1a9ah),a
+111   A907 3E 3F               ld      a,3fh
+112   A909 32 9B 1A            ld      (1a9bh),a
+113   A90C 3E C3       adaa42  ld      a,0c3h
+114   A90E 32 33 03            ld      (0333h),a
+115   A911 32 6E 07            ld      (076eh),a
+116   A914 32 87 08            ld      (0887h),a
+117   A917 21 9A F2            ld      hl,ad4333
+118   A91A 22 34 03            ld      (0334h),hl      ;patch reti into interrupt
+119   A91D 21 BC F0            ld      hl,ad476e
+120   A920 22 6F 07            ld      (076fh),hl      ;keyboard patch
+121   A923 21 DE F0            ld      hl,ad4887
+122   A926 22 88 08            ld      (0888h),hl      ;keyboard patch
+123   A929 3E FE               ld      a,0feh
+124   A92B 32 8C 02            ld      (028ch),a       ;kill im 1
+125   A92E 3E C9               ld      a,0c9h
+126   A930 32 47 07            ld      (0747h),a       ;kill joy init
+127   A933 3E 4F               ld      a,4fh           ;0bfh
+128   A935 32 A3 0A            ld      (0aa3h),a       ;ay control port patch
+129   A938 3E 05               ld      a,05h           ;3fh return
+130   A93A 32 BF 07            ld      (07bfh),a
+131   A93D 32 18 08            ld      (0818h),a       ;return patch
+132   A940 3E 01               ld      a,01h           ;30h shift
+133   A942 32 C3 07            ld      (07c3h),a
+134   A945 3C                  inc     a
+135   A946 32 38 0C            ld      (0c38h),a       ;ay port patch
+136   A949 21 5A C7            ld      hl,ad46b4       ;copy key table
+137   A94C 11 B4 06            ld      de,06b4h
+138   A94F 01 48 00            ld      bc,9*8
+139   A952 ED B0               ldir
+140   A954 21 A2 C7            ld      hl,ad4701       ;copy default key settings
+141   A957 11 01 07            ld      de,0701h
+142   A95A 01 48 00            ld      bc,9*8
+143   A95D ED B0               ldir
+144   A95F 21 46 C7            ld      hl,adc332       ;store VDP ports
+145   A962 3E 09               ld      a,009h          ;adc371
+146   A964 CD 91 A9            call    ptchVDP
+147   A967             ;adaa59  ld      hl,adc336
+148   A967 3E 08               ld      a,008h          ;0c372h
+149   A969 CD 91 A9            call    ptchVDP
+150   A96C             ;adaa6f  ld      hl,adc33a
+151   A96C             ;        ld      a,009h          ;0c372h
+152   A96C             ;        call    ptchVDP
+153   A96C             ;adaa77  ld      e,(hl)
+154   A96C             ;        inc     hl
+155   A96C             ;        ld      d,(hl)
+156   A96C             ;        inc     hl
+157   A96C             ;        inc     d
+158   A96C             ;        jp      z,0103h         ;start game
+159   A96C             ;        dec     d
+160   A96C             ;        ld      (de),a
+161   A96C             ;        jp      adaa77
+162   A96C C3 03 01            jp      0103h           ;start game
+163   A96F             
+164   A96F F3          setint  di  
+165   A970 ED 5E       setctc  im      2
+166   A972 21 70 F0            ld      hl,intsrv
+167   A975 3E F0               ld      a,high intsrv
+168   A977 ED 47               ld      i,a
+169   A979 3E 70               ld      a,low intsrv
+170   A97B D3 28               out     (28h),a
+171   A97D 0E 2A               ld      c,2ah
+172   A97F 3E 3F               ld      a,3fh           ;disable int,timer mode, Prescaler 256,Trigger raising,clock/trigger puls start,no time constant,software reset,control word
+173   A981 06 02               ld      b,02h           ;01h/02h
+174   A983 CD 8B A9            call    adc412
+175   A986 0C                  inc     c
+176   A987 3E DF               ld      a,0dfh          ;enable int,counter mode,prescaler 16,Trigger raising,clock/trigger puls start,no time constant,software reset,control word
+177   A989             ;        ld      b,7dh           ;b:01h 125 Hz  b:02h 62,5 Hz
+178   A989             ;        ld      b,82h           ;b:01h 120 Hz  b:02h 60   Hz
+179   A989 06 9C               ld      b,9ch           ;b:01h 100 Hz  b:02h 50   Hz
+180   A98B ED 79       adc412  out     (c),a
+181   A98D 00                  nop     
+182   A98E ED 41               out     (c),b
+183   A990 C9                  ret     
+184   A991             
+185   A991 5E          ptchVDP ld      e,(hl)
+186   A992 23                  inc     hl
+187   A993 56                  ld      d,(hl)
+188   A994 23                  inc     hl
+189   A995 14                  inc     d
+190   A996 C8                  ret     z
+191   A997 15                  dec     d
+192   A998 12                  ld      (de),a
+193   A999 18 F6               jr      ptchVDP
+194   A99B             
+195   A99B             a1ad00
+196   A99B                     phase   0f000h
+197   F000 21 3D F0    adf000  ld      hl,a1ad64       ;0f064
+198   F003 11 08 00            ld      de,0008h
+199   F006             ;        ld      c,09h           ;(0f0ffh)
+200   F006 7E          a1ad07  ld      a,(hl)
+201   F007 CD 62 F0            call    a1ad90          ;set VDP register
+202   F00A 23                  inc     hl
+203   F00B 14                  inc     d
+204   F00C 1D                  dec     e
+205   F00D 20 F7               jr      nz,a1ad07
+206   F00F CD 5E F0            call    a1adb4          ;screen off
+207   F012             adf102  
+208   F012             ;        ld      hl,a3a500+01h   ;a500-b457  batman3.rom pic bitmap
+209   F012 21 11 BD            ld      hl,a3a500        ;a500-b457  batman3.rom pic bitmap
+210   F015 11 00 00            ld      de,0000h
+211   F018             ;        ld      bc,1800h
+212   F018             ;        call    a1ad6ca         ;unpack data to VDP memory
+213   F018 CD 24 F2            call    unpack
+214   F01B             adf104  
+215   F01B             ;        ld      hl,a3b500+01h   ;b500-b729  batman3.rom pic attrib
+216   F01B 21 AF C5            ld      hl,a3b500       ;b500-b729  batman3.rom pic attrib
+217   F01E 11 00 20            ld      de,2000h
+218   F021             ;        ld      bc,1800h
+219   F021             ;        call    a1ad6ca         ;unpack data to VDP memory
+220   F021 CD 24 F2            call    unpack
+221   F024 CD 2D F0            call    a1ad4a          ;set up attrib
+222   F027             ;        ld      c,09h           ;(0f0ffh)   ;enable screen
+223   F027 3E E0               ld      a,0a0h+40h
+224   F029 16 01               ld      d,01h
+225   F02B 18 35               jr      a1ad90           ;set VDP register
+226   F02D                 
+227   F02D 21 00 18    a1ad4a  ld      hl,1800h
+228   F030 55                  ld      d,l
+229   F031 7A          a1ad52  ld      a,d
+230   F032 CD 47 F0            call    a1ad99
+231   F035 23                  inc     hl
+232   F036 14                  inc     d
+233   F037 7C                  ld      a,h
+234   F038 FE 1B               cp      01bh
+235   F03A 20 F5               jr      nz,a1ad52
+236   F03C C9                  ret
+237   F03D             ;02h    high resoultion
+238   F03D             ;0e0h   ntsc,screen on,vram 16kb
+239   F03D             ;06h    name table (06h*400h)   1800h   characters
+240   F03D             ;ffh    colour table (0ffh*40h) 3fc0h
+241   F03D             ;03h    pattern gen (03h*800h)  1800h   ;character definitions
+242   F03D             ;36h    sprite attr (36h*80h)   1b00h   ;sprite properties
+243   F03D             ;07h    sprite patt (07h*800h)  3800h   ;sprite data
+244   F03D             ;00h    background 0, foreground 0
+245   F03D             a1ad64  db      02h,0e0h,06h,0ffh,03h,36h,07h,00h
+245   F03D 02E006FF03360700
+246   F045             
+247   F045             ;a1ad6ca ld      (adf100+01h),bc
+248   F045             ;a1ad6c  ld      b,(hl)
+249   F045             ;        inc     b
+250   F045             ;        dec     hl
+251   F045             ;a1ad6f  ld      a,(hl)
+252   F045             ;        ex      de,hl
+253   F045             ;        call    a1ad99
+254   F045             ;        ex      de,hl
+255   F045             ;        push    bc
+256   F045             ;adf100  ld      bc,0000h
+257   F045             ;        dec     bc
+258   F045             ;        ld      (adf100+01h),bc
+259   F045             ;        ld      a,b
+260   F045             ;        or      c
+261   F045             ;        jr      z,a1ad8e
+262   F045             ;        pop     bc
+263   F045             ;        inc     de
+264   F045             ;        djnz    a1ad6f
+265   F045             ;        inc     hl
+266   F045             ;        inc     hl
+267   F045             ;        inc     hl
+268   F045             ;        jr      a1ad6c
+269   F045             
+270   F045 C1          adad8e  pop     bc
+271   F046 C9                  ret     
+272   F047                 
+273   F047 C5          a1ad99  push    bc
+274   F048 F5                  push    af
+275   F049 0E 09               ld      c,09h           ;(0f0ffh)
+276   F04B F3                  di      
+277   F04C 7D                  ld      a,l
+278   F04D ED 79               out     (c),a
+279   F04F 7C                  ld      a,h
+280   F050 E6 3F               and     3fh
+281   F052 F6 40               or      40h
+282   F054 ED 79               out     (c),a
+283   F056 0D                  dec     c
+284   F057 E3                  ex      (sp),hl
+285   F058 E3                  ex      (sp),hl
+286   F059 F1                  pop     af
+287   F05A ED 79               out     (c),a
+288   F05C C1                  pop     bc
+289   F05D C9                  ret     
+290   F05E                 
+291   F05E 16 01       a1adb4  ld      d,01h
+292   F060 3E A0               ld      a,0a0h
+293   F062 0E 09       a1ad90  ld      c,09h           ;(0f0ffh)
+294   F064 F3                  di                      ;set VDP register
+295   F065 ED 79               out     (c),a
+296   F067 7A                  ld      a,d
+297   F068 F6 80               or      80h
+298   F06A ED 79               out     (c),a
+299   F06C C9                  ret     
+300   F06D             
+301   F06D 00                  align   08h
+302   F070             intsrv  dw      dummy,dummy,dummy,0038h
+302   F070 9BF29BF29BF23800
+303   F078             
+304   F078 D5          readjoy push    de
+305   F079 DB 20               in      a,(20h)
+306   F07B F6 FE               or      0feh
+307   F07D 5F                  ld      e,a
+308   F07E 3E 04               ld      a,04h           ;left/right
+309   F080 D3 38               out     (38h),a
+310   F082 CD A8 F0            call    waitjoy
+311   F085 DB 38               in      a,(38h)
+312   F087 FE FF               cp      0ffh
+313   F089 28 1B               jr      z,nojoy
+314   F08B 01 10 F0            ld      bc,0f010h
+315   F08E B8                  cp      b
+316   F08F CB 13               rl      e               ;right,fire1
+317   F091 B9                  cp      c
+318   F092 3F                  ccf
+319   F093 CB 13               rl      e               ;left,right,fire1
+320   F095 3E 05               ld      a,05h           ;up/down
+321   F097 D3 38               out     (38h),a
+322   F099 CD A8 F0            call    waitjoy
+323   F09C DB 38               in      a,(38h)
+324   F09E B9                  cp      c
+325   F09F 3F                  ccf
+326   F0A0 CB 13               rl      e               ;down,left,right,fire1
+327   F0A2 B8                  cp      b
+328   F0A3 CB 13               rl      e               ;up,down,down,left,right,fire1
+329   F0A5 7B                  ld      a,e
+330   F0A6 D1          nojoy   pop     de
+331   F0A7 C9                  ret
+332   F0A8             
+333   F0A8 3E 08       waitjoy ld      a,08h
+334   F0AA 3D          wtjoy   dec     a
+335   F0AB 20 FD               jr      nz,wtjoy
+336   F0AD C9                  ret     
+337   F0AE             
+338   F0AE 3E 0E       readkey ld      a,0eh
+339   F0B0 D3 02               out     (02h),a      ;AY register
+340   F0B2 79                  ld      a,c
+341   F0B3 D3 03               out     (03h),a      ;AY data
+342   F0B5 3E 0F               ld      a,0fh
+343   F0B7 D3 02               out     (02h),a      ;AY register
+344   F0B9 DB 02               in      a,(02h)
+345   F0BB C9                  ret
+346   F0BC             
+347   F0BC DB 20       ad476e  in      a,(020h)
+348   F0BE F6 7F               or      07fh
+349   F0C0 07                  rlca
+350   F0C1 07                  rlca                    ;shift
+351   F0C2 3C                  inc     a
+352   F0C3 C2 91 07            jp      nz,0791h
+353   F0C6 0E FE               ld      c,0feh
+354   F0C8 CD AE F0    ad4771  call    readkey
+355   F0CB 3C                  inc     a
+356   F0CC C2 91 07            jp      nz,0791h
+357   F0CF 23                  inc     hl
+358   F0D0 CB 01               rlc     c
+359   F0D2 38 F4               jr      c,ad4771
+360   F0D4 CD 78 F0            call    readjoy
+361   F0D7 3C                  inc     a
+362   F0D8 C2 91 07            jp      nz,0791h
+363   F0DB FB                  ei      
+364   F0DC 3C                  inc     a
+365   F0DD C9                  ret     
+366   F0DE             
+367   F0DE 0E FE       ad4887  ld      c,0feh
+368   F0E0 CD AE F0    ad4889  call    readkey
+369   F0E3 5F                  ld      e,a
+370   F0E4 CD 9E F2            call    chkkey
+371   F0E7 08                  ex      af,af'
+372   F0E8 CB 01               rlc     c
+373   F0EA 38 F4               jr      c,ad4889
+374   F0EC CD 78 F0            call    readjoy
+375   F0EF CD 9E F2            call    chkkey
+376   F0F2 F6 80               or      80h
+377   F0F4 0F                  rrca    
+378   F0F5 0F                  rrca    
+379   F0F6 FB                  ei      
+380   F0F7 C9                  ret     
+381   F0F8             
+382   F0F8                     dephase
+383   AA93             lnf000  equ     $-a1ad00
+384   AA93             
+385   AA93             a1af00
+386   AA93                     phase   0f200h
+387   F200 CD FB 22    adf200  call    22fbh            ;kell 0f200h-ra másol 0af00h-0afb4h
+388   F203 F3                  di      
+389   F204 21 ED 4D            ld      hl,4dedh        ;reti
+390   F207 22 38 00            ld      (0038h),hl
+391   F20A             ;        ld      hl,a38000+01h
+392   F20A 21 40 AB            ld      hl,a38000
+393   F20D 22 13 F0            ld      (adf102+01h),hl
+394   F210             ;        ld      hl,a39700+01h
+395   F210 21 8A B6            ld      hl,a39700
+396   F213 22 1C F0            ld      (adf104+01h),hl
+397   F216 CD 9B A9            call    a1ad00          ;0f000h
+398   F219 0E FE       waitspc ld      c,0ffh-01h
+399   F21B CD AE F0            call    readkey
+400   F21E 2F                  cpl
+401   F21F E6 40               and     40h             ;space
+402   F221 28 F6               jr      z,waitspc
+403   F223 C9                  ret
+404   F224             
+405   F224 D5          unpack  push    de
+406   F225 11 00 D0            ld      de,0d000h
+407   F228 D5                  push    de
+408   F229 CD 3F F2            call    decompressData
+409   F22C E1                  pop     hl
+410   F22D D1                  pop     de
+411   F22E 01 00 18    copyVDP ld      bc,1800h
+412   F231 7E          copyvdp ld      a,(hl)
+413   F232 EB                  ex      de,hl
+414   F233 CD 47 F0            call    a1ad99
+415   F236 EB                  ex      de,hl
+416   F237 23                  inc     hl
+417   F238 13                  inc     de
+418   F239 0B                  dec     bc
+419   F23A 79                  ld      a,c
+420   F23B B0                  or      b
+421   F23C 20 F3               jr      nz,copyvdp
+422   F23E C9                  ret
+423   F23F                     
+424   F23F             
+425   F23F             ; default -m6 encoding: FG0L,G,,12345678,0123456789ABCDEF
+426   F23F             
+427   F23F             NO_BORDER_FX    equ     1
+428   F23F             
+429   F23F             ;       org   0ff60h
+430   F23F             
+431   F23F             ; HL: compressed data start address
+432   F23F             ; DE: decompressed data start address (updated on return, must not overflow)
+433   F23F             
+434   F23F             decompressData:
+435   F23F AF                  xor   a
+436   F240 47                  ld    b, a                      ; initialize shift register
+437   F241 D5          .l1:    push  de
+438   F242 CD 76 F2            call  readLength                ; get literal sequence length
+439   F245 4B                  ld    c, e
+440   F246 42                  ld    b, d
+441   F247 D1                  pop   de
+442   F248 ED B0               ldir                            ; copy literal sequence
+443   F24A D5          .l2:    push  de
+444   F24B CD 76 F2            call  readLength                ; get LZ77 match length - 1
+445   F24E                 if NO_BORDER_FX == 0
+446   F24E~                    out   (81h), a
+447   F24E                 endif
+448   F24E D5                  push  de
+449   F24F 11 00 10            ld    de, 1000h                 ; Carry = 1 if length is 2 bytes
+450   F252 06 03               ld    b, 3
+451   F254 38 01               jr    c, .l3                    ; length == 2?
+452   F256 04                  inc   b                         ; length > 2: 4 offset prefix bits
+453   F257 CD 8D F2    .l3:    call  readBits.l2
+454   F25A 43                  ld    b, e
+455   F25B D4 88 F2            call  nc, readBits.l1           ; length == 2?
+456   F25E 1B                  dec   de
+457   F25F DC 87 F2            call  c, readBits
+458   F262 C1                  pop   bc
+459   F263 03                  inc   bc                        ; BC = length
+460   F264 E3                  ex    (sp), hl                  ; calculate source address,
+461   F265 E5                  push  hl
+462   F266 B7                  or    a
+463   F267 ED 52               sbc   hl, de
+464   F269 D1                  pop   de
+465   F26A ED B0               ldir                            ; and expand match
+466   F26C E1                  pop   hl
+467   F26D 8F          .l4:    adc   a, a                      ; check flag bit:
+468   F26E 30 DA               jr    nc, .l2                   ; LZ77 match?
+469   F270 20 CF               jr    nz, .l1                   ; no, continue with literal sequence
+470   F272 7E                  ld    a, (hl)
+471   F273 23                  inc   hl
+472   F274 18 F7               jr    .l4
+473   F276             
+474   F276             ; read gamma encoded sequence length (B must be 0)
+475   F276             
+476   F276             readLength:
+477   F276 87          .l1:    add   a, a
+478   F277 20 04               jr    nz, .l2
+479   F279 7E                  ld    a, (hl)
+480   F27A 23                  inc   hl
+481   F27B 37                  scf
+482   F27C 17                  rla
+483   F27D 38 08       .l2:    jr    c, readBits
+484   F27F 04                  inc   b
+485   F280 CB 60               bit   4, b
+486   F282 28 F2               jr    z, .l1                    ; end of data not reached yet?
+487   F284                 if NO_BORDER_FX == 0
+488   F284~                    xor   a
+489   F284~                    out   (81h), a
+490   F284                 endif
+491   F284 C1                  pop   bc                        ; pop return address
+492   F285 D1                  pop   de
+493   F286 C9                  ret
+494   F287             
+495   F287             readBits:
+496   F287 05                  dec   b
+497   F288 11 01 00    .l1:    ld    de, 1
+498   F28B 04                  inc   b
+499   F28C C8                  ret   z
+500   F28D 87          .l2:    add   a, a
+501   F28E 20 03               jr    nz, .l3
+502   F290 7E                  ld    a, (hl)
+503   F291 23                  inc   hl
+504   F292 17                  rla
+505   F293 CB 13       .l3:    rl    e
+506   F295 CB 12               rl    d
+507   F297 10 F4               djnz  .l2                       ; Carry = 0 on return if bits are read,
+508   F299 C9                  ret                             ; not changed otherwise
+509   F29A             
+510   F29A F1          ad4333  pop     af
+511   F29B FB          dummy   ei      
+512   F29C ED 4D               reti
+513   F29E             
+514   F29E 06 07       chkkey  ld      b,07h
+515   F2A0 7E          ad4892  ld      a,(hl)
+516   F2A1 B3                  or      e
+517   F2A2 FE FF               cp      0ffh
+518   F2A4 3F                  ccf     
+519   F2A5 CB 12               rl      d
+520   F2A7 23                  inc     hl
+521   F2A8 10 F6               djnz    ad4892
+522   F2AA 08                  ex      af,af'
+523   F2AB A2                  and     d
+524   F2AC C9                  ret
+525   F2AD             
+526   F2AD                     dephase
+527   AB40             lnf200  equ     $-a1af00
+528   AB40             
+529   AB40             ;a38000  incbin  "batman3.rom",0000h,1700h   ;packed bitmap
+530   AB40             ;a39700  incbin  "batman3.rom",1700h,0e00h   ;packed attr
+531   AB40             ;a3a500  incbin  "batman3.rom",2500h,0f58h   ;packed bitmap
+532   AB40             ;a3b500  incbin  "batman3.rom",3500h,022ah   ;packed attr
+533   AB40             a38000  incbin  "batmanbm2.m6"  ;packed bitmap
+534   B68A             a39700  incbin  "batmanat2.m6"  ;packed attr
+535   BD11             a3a500  incbin  "batmanbm1.m6"  ;packed bitmap
+536   C5AF             a3b500  incbin  "batmanat1.m6"  ;packed attr
+537   C746             
+538   C746             adc332  dw      0332h,043bh,0659h   ;061ah,0453h,046fh,047ah,0496h,04a1h,04ach,04c7h,04d2h,04ddh,04e8h,0502h,050dh
+538   C746 32033B045906
+539   C74C                     dw      05c0h,05c3h,0ffffh  ;09h   ;0518h,0523h,052eh,0547h,0552h,055dh,0568h,0573h,057eh,0620h
+539   C74C C005C305FFFF
+540   C752             adc336  dw      0309h,0441h,05b1h,0ffffh    ;08h
+540   C752 09034104B105FFFF
+541   C75A             
+542   C75A             
+543   C75A             ;ad46b4  db      30h,31h,32h,33h,34h,35h,36h,37h ;b0-b7 row 0  b7-b0 | "7" | "6" | "5" | "4" | "3" | "2" | "1" | "0" |
+544   C75A             ;        db      38h,39h,2dh,40h,5ch,5bh,5dh,3bh ;b0-b7 row 1        | ";" | "]" | "[" | "\" | "=" | "-" | "9" | "8" |
+545   C75A             ;        db      3ah,62h,2ch,2eh,2fh,5eh,41h,42h ;                   | "B" | "A" | "£" | "/" | "." | "," | "'" | "`" |
+546   C75A             ;        db      43h,44h,45h,46h,47h,48h,49h,4ah ;                   | "J" | "I" | "H" | "G" | "F" | "E" | "D" | "C" |
+547   C75A             ;        db      4bh,4ch,4dh,4eh,4fh,50h,51h,52h ;                   | "R" | "Q" | "P" | "O" | "N" | "M" | "L" | "K" |
+548   C75A             ;        db      53h,54h,55h,56h,57h,58h,59h,5ah ;                   | "Z" | "Y" | "X" | "W" | "V" | "U" | "T" | "S" |
+549   C75A             ;        db      0a2h,0a6h,0aah,0a5h,0a7h,031h,032h,033h ;           | F3  | F2  | F1  |CODE | CAP |GRAPH|CTRL |SHIFT|  6
+550   C75A             ;        db      034h,035h,0a8h,0a3h,0ach,0aeh,0a9h,0afh ;           | RET | SEL | <== |STOP | TAB | ESC | F5  | F4  |  7
+551   C75A             ;        db      0a0h,0adh,0abh,0a4h,061h,05eh,05fh,060h ;           |RIGHT|DOWN | UP  |LEFT | DEL | INS |HOME |SPACE|  8
+552   C75A             ;        db      0b9h,0bah,0bch,0bbh,0b8h,0ffh,0ffh,0ffh ;           up,down,left,right,fire
+553   C75A             ad46b4  db      0ach,0a2h,"0","7",0a5h,0afh,0a0h,0a8h   ;BRK xxx F0  F7  LCK ENT SPC ESC
+553   C75A ACA23037A5AFA0A8
+554   C762                     db      "I","O","P",061h,"-",05fh,05ch,"0"      ;I   O   P   LFT -   DWN \   0
+554   C762 494F50612D5F5C30
+555   C76A                     db      "K","L",";",":",060h,0a3h,"9","5"       ;K   L   ;   :   RGT TAB 9   F5
+555   C76A 4B4C3B3A60A33935
+556   C772                     db      ",",".","/","8",0a4h,"=",05eh,"4"       ;,   .   /   8   DEL =   UP  F4
+556   C772 2C2E2F38A43D5E34
+557   C77A                     db      "7","6","5","4","3","2","1","3"         ;7   6   5   4   3   2   1   F3
+557   C77A 3736353433323133
+558   C782                     db      "U","Y","T","R","E","W","Q","2"         ;U   Y   T   R   E   W   Q   F2
+558   C782 5559545245575132
+559   C78A                     db      "J","H","G","F","D","S","A","1"         ;J   H   G   F   D   S   A   F1 
+559   C78A 4A48474644534131
+560   C792                     db      "M","N","B","V","C","X","Z","6"         ;M   N   B   V   C   X   Z   F6
+560   C792 4D4E425643585A36
+561   C79A                     db      0b9h,0bah,0bch,0bbh,0b8h,0ffh,0ffh,0ffh ;           up,down,left,right,fire
+561   C79A B9BABCBBB8FFFFFF
+562   C7A2                     ;control  lft  rgt  dwn   up jump carry pause
+563   C7A2             ;ad4701  db      0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh      ;row0
+564   C7A2             ;        db      0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh      ;row1
+565   C7A2             ;        db      0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh      ;row2
+566   C7A2             ;        db      0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh      ;row3
+567   C7A2             ;        db      0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh      ;row4
+568   C7A2             ;        db      0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh      ;row5
+569   C7A2             ;        db      0ffh,0ffh,0ffh,0ffh,0efh,0ebh,0ffh      ;row6   xxx,xxx,xxx,xxx,code,graph,xxx
+570   C7A2             ;        db      0ffh,0ffh,0ffh,0ffh,0bfh,0ffh,0ebh      ;row7   xxx,xxx,xxx,xxx,sel ,xxx  ,esc
+571   C7A2             ;        db      0efh,07fh,0bfh,0dfh,0ffh,0feh,0ffh      ;row8   lft,rgt,dwn,up ,xxx ,space,xxx
+572   C7A2             ;        db      0fbh,0f7h,0fdh,0feh,0efh,0ffh,0ffh      ;row9   lft,rgt,dwn,up ,fire,xxx  ,xxx
+573   C7A2             ad4701  db      0ffh,0ffh,0ffh,0ffh,0bfh,0dfh,07eh      ;row0   xxx,xxx,xxx,xxx,spc ,ent  ,esc/stp
+573   C7A2 FFFFFFFFBFDF7E
+574   C7A9                     db      0ffh,0ffh,0ffh,0fdh,0ffh,0ffh,0ffh      ;row1   xxx,xxx,xxx,o  ,xxx ,xxx ,xxx
+574   C7A9 FFFFFFFDFFFFFF
+575   C7B0                     db      0feh,0fbh,0fdh,0ffh,0ffh,0dfh,0ffh      ;row2   k  ,;  ,l  ,xxx,xxx ,tab  ,xxx
+575   C7B0 FEFBFDFFFFDFFF
+576   C7B7                     db      0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh      ;row3
+576   C7B7 FFFFFFFFFFFFFF
+577   C7BE                     db      0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh      ;row4
+577   C7BE FFFFFFFFFFFFFF
+578   C7C5                     db      0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh      ;row5   
+578   C7C5 FFFFFFFFFFFFFF
+579   C7CC                     db      0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh      ;row6   
+579   C7CC FFFFFFFFFFFFFF
+580   C7D3                     db      0ffh,0ffh,0ffh,0ffh,0feh,0ffh,0ffh      ;row7   xxx,xxx,xxx,xxx,m   ,xxx  ,xxx
+580   C7D3 FFFFFFFFFEFFFF
+581   C7DA                     db      0fbh,0f7h,0fdh,0feh,0efh,0ffh,0ffh      ;row8   lft,rgt,dwn,up ,fire,xxx  ,xxx
+581   C7DA FBF7FDFEEFFFFF
+582   C7E1                     db      0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh      ;row9
+582   C7E1 FFFFFFFFFFFFFF
+583   C7E8             
+584   C7E8             ad4445
+585   C7E8                     phase   0445h
+586   0445             ad0445  dw     ad0451,ad046d,ad0494,ad04c5,ad0500,ad0545
+586   0445 51046D049404C50400054505
+587   0451 7D          ad0451  ld      a,l
+588   0452 ED 79               out     (c),a           ;out     (99h),a
+589   0454 ED 61               out     (c),h
+590   0456 D9                  exx     
+591   0457 ED A3               outi    
+592   0459 3E 05               ld      a,05h
+593   045B 85                  add     a,l
+594   045C 6F                  ld      l,a
+595   045D D9                  exx     
+596   045E 2C                  inc     l
+597   045F 7D                  ld      a,l
+598   0460 E6 07               and     07h
+599   0462 20 05               jr      nz,ad4469
+600   0464 7D                  ld      a,l
+601   0465 D6 08               sub     08h
+602   0467 6F                  ld      l,a
+603   0468 24                  inc     h
+604   0469 10 E6       ad4469  djnz    ad0451
+605   046B FB                  ei      
+606   046C C9                  ret     
+607   046D                 
+608   046D 7D          ad046d  ld      a,l
+609   046E ED 79               out     (c),a           ;out     (99h),a
+610   0470 ED 61               out     (c),h
+611   0472 D9                  exx     
+612   0473 ED A3               outi    
+613   0475 D9                  exx     
+614   0476 C6 08               add     a,08h
+615   0478 00                  nop     
+616   0479 ED 79               out     (c),a           ;out     (99h),a
+617   047B ED 61               out     (c),h
+618   047D D9                  exx     
+619   047E ED A3               outi    
+620   0480 3E 04               ld      a,04h
+621   0482 85                  add     a,l
+622   0483 6F                  ld      l,a
+623   0484 D9                  exx     
+624   0485 2C                  inc     l
+625   0486 7D                  ld      a,l
+626   0487 E6 07               and     07h
+627   0489 20 05               jr      nz,ad4490
+628   048B 7D                  ld      a,l
+629   048C D6 08               sub     08h
+630   048E 6F                  ld      l,a
+631   048F 24                  inc     h
+632   0490 10 DB       ad4490  djnz    ad046d
+633   0492 FB                  ei      
+634   0493 C9                  ret     
+635   0494                 
+636   0494 7D          ad0494  ld      a,l
+637   0495 ED 79               out     (c),a           ;out     (99h),a
+638   0497 ED 61               out     (c),h
+639   0499 D9                  exx     
+640   049A ED A3               outi    
+641   049C D9                  exx     
+642   049D C6 08               add     a,08h
+643   049F 00                  nop     
+644   04A0 ED 79               out     (c),a           ;out     (99h),a
+645   04A2 ED 61               out     (c),h
+646   04A4 D9                  exx     
+647   04A5 ED A3               outi    
+648   04A7 D9                  exx     
+649   04A8 C6 08               add     a,08h
+650   04AA 00                  nop     
+651   04AB ED 79               out     (c),a           ;out     (99h),a
+652   04AD ED 61               out     (c),h
+653   04AF D9                  exx     
+654   04B0 ED A3               outi    
+655   04B2 2C                  inc     l
+656   04B3 2C                  inc     l
+657   04B4 2C                  inc     l
+658   04B5 D9                  exx     
+659   04B6 2C                  inc     l
+660   04B7 7D                  ld      a,l
+661   04B8 E6 07               and     07h
+662   04BA 20 05               jr      nz,ad44c1
+663   04BC 7D                  ld      a,l
+664   04BD D6 08               sub     08h
+665   04BF 6F                  ld      l,a
+666   04C0 24                  inc     h
+667   04C1 10 D1       ad44c1  djnz    ad0494
+668   04C3 FB                  ei      
+669   04C4 C9                  ret     
+670   04C5                 
+671   04C5 7D          ad04c5  ld      a,l
+672   04C6 ED 79               out     (c),a           ;out     (99h),a
+673   04C8 ED 61               out     (c),h
+674   04CA D9                  exx     
+675   04CB ED A3               outi    
+676   04CD D9                  exx     
+677   04CE C6 08               add     a,08h
+678   04D0 00                  nop     
+679   04D1 ED 79               out     (c),a           ;out     (99h),a
+680   04D3 ED 61               out     (c),h
+681   04D5 D9                  exx     
+682   04D6 ED A3               outi    
+683   04D8 D9                  exx     
+684   04D9 C6 08               add     a,08h
+685   04DB 00                  nop     
+686   04DC ED 79               out     (c),a           ;out     (99h),a
+687   04DE ED 61               out     (c),h
+688   04E0 D9                  exx     
+689   04E1 ED A3               outi    
+690   04E3 D9                  exx     
+691   04E4 C6 08               add     a,08h
+692   04E6 00                  nop     
+693   04E7 ED 79               out     (c),a           ;out     (99h),a
+694   04E9 ED 61               out     (c),h
+695   04EB D9                  exx     
+696   04EC ED A3               outi    
+697   04EE 2C                  inc     l
+698   04EF 2C                  inc     l
+699   04F0 D9                  exx     
+700   04F1 2C                  inc     l
+701   04F2 7D                  ld      a,l
+702   04F3 E6 07               and     07h
+703   04F5 20 05               jr      nz,ad44fc
+704   04F7 7D                  ld      a,l
+705   04F8 D6 08               sub     08h
+706   04FA 6F                  ld      l,a
+707   04FB 24                  inc     h
+708   04FC 10 C7       ad44fc  djnz    ad04c5
+709   04FE FB                  ei      
+710   04FF C9                  ret     
+711   0500                 
+712   0500 7D          ad0500  ld      a,l
+713   0501 ED 79               out     (c),a           ;out     (99h),a
+714   0503 ED 61               out     (c),h
+715   0505 D9                  exx     
+716   0506 ED A3               outi    
+717   0508 D9                  exx     
+718   0509 C6 08               add     a,08h
+719   050B 00                  nop     
+720   050C ED 79               out     (c),a           ;out     (99h),a
+721   050E ED 61               out     (c),h
+722   0510 D9                  exx     
+723   0511 ED A3               outi    
+724   0513 D9                  exx     
+725   0514 C6 08               add     a,08h
+726   0516 00                  nop     
+727   0517 ED 79               out     (c),a           ;out     (99h),a
+728   0519 ED 61               out     (c),h
+729   051B D9                  exx     
+730   051C ED A3               outi    
+731   051E D9                  exx     
+732   051F C6 08               add     a,08h
+733   0521 00                  nop     
+734   0522 ED 79               out     (c),a           ;out     (99h),a
+735   0524 ED 61               out     (c),h
+736   0526 D9                  exx     
+737   0527 ED A3               outi    
+738   0529 D9                  exx     
+739   052A C6 08               add     a,08h
+740   052C 00                  nop     
+741   052D ED 79               out     (c),a           ;out     (99h),a
+742   052F ED 61               out     (c),h
+743   0531 D9                  exx     
+744   0532 ED A3               outi    
+745   0534 2C                  inc     l
+746   0535 D9                  exx     
+747   0536 2C                  inc     l
+748   0537 7D                  ld      a,l
+749   0538 E6 07               and     07h
+750   053A 20 05               jr      nz,ad4541
+751   053C 7D                  ld      a,l
+752   053D D6 08               sub     08h
+753   053F 6F                  ld      l,a
+754   0540 24                  inc     h
+755   0541 10 BD       ad4541  djnz    ad0500
+756   0543 FB                  ei      
+757   0544 C9                  ret     
+758   0545                 
+759   0545 7D          ad0545  ld      a,l
+760   0546 ED 79               out     (c),a           ;out     (99h),a
+761   0548 ED 61               out     (c),h
+762   054A D9                  exx     
+763   054B ED A3               outi    
+764   054D D9                  exx     
+765   054E C6 08               add     a,08h
+766   0550 00                  nop     
+767   0551 ED 79               out     (c),a           ;out     (99h),a
+768   0553 ED 61               out     (c),h
+769   0555 D9                  exx     
+770   0556 ED A3               outi    
+771   0558 D9                  exx     
+772   0559 C6 08               add     a,08h
+773   055B 00                  nop     
+774   055C ED 79               out     (c),a           ;out     (99h),a
+775   055E ED 61               out     (c),h
+776   0560 D9                  exx     
+777   0561 ED A3               outi    
+778   0563 D9                  exx     
+779   0564 C6 08               add     a,08h
+780   0566 00                  nop     
+781   0567 ED 79               out     (c),a           ;out     (99h),a
+782   0569 ED 61               out     (c),h
+783   056B D9                  exx     
+784   056C ED A3               outi    
+785   056E D9                  exx     
+786   056F C6 08               add     a,08h
+787   0571 00                  nop     
+788   0572 ED 79               out     (c),a           ;out     (99h),a
+789   0574 ED 61               out     (c),h
+790   0576 D9                  exx     
+791   0577 ED A3               outi    
+792   0579 D9                  exx     
+793   057A C6 08               add     a,08h
+794   057C 00                  nop     
+795   057D ED 79               out     (c),a           ;out     (99h),a
+796   057F ED 61               out     (c),h
+797   0581 D9                  exx     
+798   0582 ED A3               outi    
+799   0584 D9                  exx     
+800   0585 2C                  inc     l
+801   0586 7D                  ld      a,l
+802   0587 E6 07               and     07h
+803   0589 20 05               jr      nz,ad4590
+804   058B 7D                  ld      a,l
+805   058C D6 08               sub     08h
+806   058E 6F                  ld      l,a
+807   058F 24                  inc     h
+808   0590 10 B3       ad4590  djnz    ad0545
+809   0592 FB                  ei      
+810   0593 C9                  ret
+811   0594                     defs    0594h-$
+812   0594                     dephase
+813   C937             ad4445l equ     $-ad4445
+814   C937             
+815   C937             ad4619
+816   C937                     phase   0619h
+817   0619 0E 09       ad0619  ld      c,09h
+818   061B F3                  di      
+819   061C 06 01       ad461c  ld      b,01h
+820   061E 7D                  ld      a,l
+821   061F ED 79       ad461f  out     (c),a           ;out     (99h),a
+822   0621 ED 61               out     (c),h
+823   0623 0D                  dec     c
+824   0624 ED 59               out     (c),e
+825   0626 0C                  inc     c
+826   0627 C6 08               add     a,08h
+827   0629 10 F4               djnz    ad461f
+828   062B 2C                  inc     l
+829   062C 7D                  ld      a,l
+830   062D E6 07               and     07h
+831   062F 20 05               jr      nz,ad4636
+832   0631 7D                  ld      a,l
+833   0632 D6 08               sub     08h
+834   0634 6F                  ld      l,a
+835   0635 24                  inc     h
+836   0636 15          ad4636  dec     d
+837   0637 20 E3               jr      nz,ad461c
+838   0639 FB                  ei      
+839   063A 3E 48               ld      a,48h
+840   063C 32 33 04            ld      (0433h),a
+841   063F C9                  ret
+842   0640                     defs    0640h-$
+843   0640                     dephase
+844   C95E             ad4619l equ     $-ad4619
+845   C95E             
+846   C95E             ad469c
+847   C95E                     phase   069ch
+848   069C F3          ad069c  di      
+849   069D ED 69       ad069d  out     (c),l
+850   069F ED 61               out     (c),h
+851   06A1 0D                  dec     c
+852   06A2 ED 59               out     (c),e
+853   06A4 0C                  inc     c
+854   06A5 7D                  ld      a,l
+855   06A6 2D                  dec     l
+856   06A7 E6 07               and     07h
+857   06A9 20 05               jr      nz,ad46b0
+858   06AB 7D                  ld      a,l
+859   06AC C6 08               add     a,08h
+860   06AE 6F                  ld      l,a
+861   06AF 25                  dec     h
+862   06B0 10 EB       ad46b0  djnz    ad069d
+863   06B2 FB                  ei      
+864   06B3 C9                  ret    
+865   06B4                     defs    06b4h-$
+866   06B4                     dephase
+867   C976             ad469cl equ     $-ad469c 

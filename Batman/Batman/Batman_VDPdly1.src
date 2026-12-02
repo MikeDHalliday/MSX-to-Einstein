@@ -1,0 +1,867 @@
+;batman0.rom 4000h-7fffh starts at 4010h
+;batman1.rom 8000h-bfffh
+;batman3.rom 8000h-bfffh
+;batman2.rom 8000h-bfffh
+
+packed  equ     0
+    if packed = 1
+		org		0180h
+    else
+		org		0100h
+    endif
+        jp      a1a880
+        incbin  "batman0.rom",0103h,3f00h-03h
+        incbin  "batman2.rom",0000h,4000h
+        incbin  "batman1.rom",0000h,2880h
+
+        defs    0a880h-$
+a1a880  di
+        ld      hl,0fd9ah
+        ld      de,0fd9bh
+        ld      bc,023ah
+        ld      (hl),0c9h
+        ldir
+        ld      sp,0f380h
+
+        ld      hl,ad4445
+        ld      de,0445h
+        ld      bc,ad4445l
+        ldir
+;        ld      hl,ad4619
+        ld      de,0619h
+        ld      bc,ad4619l
+        ldir
+;        ld      hl,ad469c
+        ld      de,069ch
+        ld      bc,ad469cl
+        ldir
+        
+        ld      hl,a1ad00
+        ld      de,0f000h
+        ld      bc,lnf000
+        ldir    
+;        ld      hl,a1af00
+        ld      de,0f200h
+        ld      bc,lnf200
+        ldir    
+
+        ld      hl,1b00h        ;clear sprite table
+clrsprt xor     a
+        call    a1ad99
+        inc     hl
+        bit     7,l
+        jr      z,clrsprt
+
+        call    setint
+
+        call    a1ad00          ;unpack screen 0f000h
+        ld      hl,4dedh        ;reti
+        ld      (0038h),hl
+
+ada9da  ld      c,0ffh-01h
+        call    readkey
+        cpl
+        and     40h             ;space
+        jr      z,ada9da
+        ld      c,0ffh-80h
+        call    readkey
+        cpl
+        and     04h             ;B
+        jr      z,adaa0a
+
+;ada9da  xor     a
+;        call    00d8h            ;read joytick0 fire
+;        ld      b,a
+;        ld      a,01h
+;        push    bc
+;        call    00d8h            ;read joytick1 fire
+;        pop     bc
+;        ld      c,a
+;        ld      a,02h            ;read joytick2 fire
+;        push    bc
+;        call    00d8h
+;        pop     bc
+;        or      c
+;        or      b
+;        jr      z,ada9da
+;        ld      a,02h
+;        call    0141h            ;read keyrow
+;        cpl     
+;        rlca    
+;        jr      nc,adaa0a       ;B
+;        ld      a,04h
+;        call    0141h            ;read keyrow
+;        cpl     
+;        and     88h
+;        cp      88h
+;        jr      nz,adaa0a       ;R N
+        ld      (adc374+1),a     ;cheat
+adaa0a  di      
+        call    a1adb4           ;screen off
+        di      
+adc374  ld      a,00h            ;cheat
+        or      a
+        jr      z,adaa42         ;no cheat
+        sub     a
+        ld      (1a97h),a
+        ld      (1a98h),a
+        ld      (1a99h),a
+        ld      a,37h
+        ld      (1a9ah),a
+        ld      a,3fh
+        ld      (1a9bh),a
+adaa42  ld      a,0c3h
+        ld      (0333h),a
+        ld      (076eh),a
+        ld      (0887h),a
+        ld      hl,ad4333
+        ld      (0334h),hl      ;patch reti into interrupt
+        ld      hl,ad476e
+        ld      (076fh),hl      ;keyboard patch
+        ld      hl,ad4887
+        ld      (0888h),hl      ;keyboard patch
+        ld      a,0feh
+        ld      (028ch),a       ;kill im 1
+        ld      a,0c9h
+        ld      (0747h),a       ;kill joy init
+        ld      a,4fh           ;0bfh
+        ld      (0aa3h),a       ;ay control port patch
+        ld      a,05h           ;3fh return
+        ld      (07bfh),a
+        ld      (0818h),a       ;return patch
+        ld      a,01h           ;30h shift
+        ld      (07c3h),a
+        inc     a
+        ld      (0c38h),a       ;ay port patch
+        ld      hl,ad46b4       ;copy key table
+        ld      de,06b4h
+        ld      bc,9*8
+        ldir
+        ld      hl,ad4701       ;copy default key settings
+        ld      de,0701h
+        ld      bc,9*8
+        ldir
+        ld      hl,adc332       ;store VDP ports
+        ld      a,009h          ;adc371
+        call    ptchVDP
+;adaa59  ld      hl,adc336
+        ld      a,008h          ;0c372h
+        call    ptchVDP
+;adaa6f  ld      hl,adc33a
+;        ld      a,009h          ;0c372h
+;        call    ptchVDP
+;adaa77  ld      e,(hl)
+;        inc     hl
+;        ld      d,(hl)
+;        inc     hl
+;        inc     d
+;        jp      z,0103h         ;start game
+;        dec     d
+;        ld      (de),a
+;        jp      adaa77
+        jp      0103h           ;start game
+
+setint  di  
+setctc  im      2
+        ld      hl,intsrv
+        ld      a,high intsrv
+        ld      i,a
+        ld      a,low intsrv
+        out     (28h),a
+        ld      c,2ah
+        ld      a,3fh           ;disable int,timer mode, Prescaler 256,Trigger raising,clock/trigger puls start,no time constant,software reset,control word
+        ld      b,02h           ;01h/02h
+        call    adc412
+        inc     c
+        ld      a,0dfh          ;enable int,counter mode,prescaler 16,Trigger raising,clock/trigger puls start,no time constant,software reset,control word
+;        ld      b,7dh           ;b:01h 125 Hz  b:02h 62,5 Hz
+;        ld      b,82h           ;b:01h 120 Hz  b:02h 60   Hz
+        ld      b,9ch           ;b:01h 100 Hz  b:02h 50   Hz
+adc412  out     (c),a
+        nop     
+        out     (c),b
+        ret     
+
+ptchVDP ld      e,(hl)
+        inc     hl
+        ld      d,(hl)
+        inc     hl
+        inc     d
+        ret     z
+        dec     d
+        ld      (de),a
+        jr      ptchVDP
+
+a1ad00
+        phase   0f000h
+adf000  ld      hl,a1ad64       ;0f064
+        ld      de,0008h
+;        ld      c,09h           ;(0f0ffh)
+a1ad07  ld      a,(hl)
+        call    a1ad90          ;set VDP register
+        inc     hl
+        inc     d
+        dec     e
+        jr      nz,a1ad07
+        call    a1adb4          ;screen off
+adf102  
+;        ld      hl,a3a500+01h   ;a500-b457  batman3.rom pic bitmap
+        ld      hl,a3a500        ;a500-b457  batman3.rom pic bitmap
+        ld      de,0000h
+;        ld      bc,1800h
+;        call    a1ad6ca         ;unpack data to VDP memory
+        call    unpack
+adf104  
+;        ld      hl,a3b500+01h   ;b500-b729  batman3.rom pic attrib
+        ld      hl,a3b500       ;b500-b729  batman3.rom pic attrib
+        ld      de,2000h
+;        ld      bc,1800h
+;        call    a1ad6ca         ;unpack data to VDP memory
+        call    unpack
+        call    a1ad4a          ;set up attrib
+;        ld      c,09h           ;(0f0ffh)   ;enable screen
+        ld      a,0a0h+40h
+        ld      d,01h
+        jr      a1ad90           ;set VDP register
+    
+a1ad4a  ld      hl,1800h
+        ld      d,l
+a1ad52  ld      a,d
+        call    a1ad99
+        inc     hl
+        inc     d
+        ld      a,h
+        cp      01bh
+        jr      nz,a1ad52
+        ret
+;02h    high resoultion
+;0e0h   ntsc,screen on,vram 16kb
+;06h    name table (06h*400h)   1800h   characters
+;ffh    colour table (0ffh*40h) 3fc0h
+;03h    pattern gen (03h*800h)  1800h   ;character definitions
+;36h    sprite attr (36h*80h)   1b00h   ;sprite properties
+;07h    sprite patt (07h*800h)  3800h   ;sprite data
+;00h    background 0, foreground 0
+a1ad64  db      02h,0e0h,06h,0ffh,03h,36h,07h,00h
+
+;a1ad6ca ld      (adf100+01h),bc
+;a1ad6c  ld      b,(hl)
+;        inc     b
+;        dec     hl
+;a1ad6f  ld      a,(hl)
+;        ex      de,hl
+;        call    a1ad99
+;        ex      de,hl
+;        push    bc
+;adf100  ld      bc,0000h
+;        dec     bc
+;        ld      (adf100+01h),bc
+;        ld      a,b
+;        or      c
+;        jr      z,a1ad8e
+;        pop     bc
+;        inc     de
+;        djnz    a1ad6f
+;        inc     hl
+;        inc     hl
+;        inc     hl
+;        jr      a1ad6c
+
+adad8e  pop     bc
+        ret     
+    
+a1ad99  push    bc
+        push    af
+        ld      c,09h           ;(0f0ffh)
+        di      
+        ld      a,l
+        out     (c),a
+        ld      a,h
+        and     3fh
+        or      40h
+        out     (c),a
+        dec     c
+        ex      (sp),hl
+        ex      (sp),hl
+        pop     af
+        out     (c),a
+        pop     bc
+        ret     
+    
+a1adb4  ld      d,01h
+        ld      a,0a0h
+a1ad90  ld      c,09h           ;(0f0ffh)
+        di                      ;set VDP register
+        out     (c),a
+        ld      a,d
+        or      80h
+        out     (c),a
+        ret     
+
+        align   08h
+intsrv  dw      dummy,dummy,dummy,0038h
+
+readjoy push    de
+        in      a,(20h)
+        or      0feh
+        ld      e,a
+        ld      a,04h           ;left/right
+        out     (38h),a
+        call    waitjoy
+        in      a,(38h)
+        cp      0ffh
+        jr      z,nojoy
+        ld      bc,0f010h
+        cp      b
+        rl      e               ;right,fire1
+        cp      c
+        ccf
+        rl      e               ;left,right,fire1
+        ld      a,05h           ;up/down
+        out     (38h),a
+        call    waitjoy
+        in      a,(38h)
+        cp      c
+        ccf
+        rl      e               ;down,left,right,fire1
+        cp      b
+        rl      e               ;up,down,down,left,right,fire1
+        ld      a,e
+nojoy   pop     de
+        ret
+
+waitjoy ld      a,08h
+wtjoy   dec     a
+        jr      nz,wtjoy
+        ret     
+
+readkey ld      a,0eh
+        out     (02h),a      ;AY register
+        ld      a,c
+        out     (03h),a      ;AY data
+        ld      a,0fh
+        out     (02h),a      ;AY register
+        in      a,(02h)
+        ret
+
+ad476e  in      a,(020h)
+        or      07fh
+        rlca
+        rlca                    ;shift
+        inc     a
+        jp      nz,0791h
+        ld      c,0feh
+ad4771  call    readkey
+        inc     a
+        jp      nz,0791h
+        inc     hl
+        rlc     c
+        jr      c,ad4771
+        call    readjoy
+        inc     a
+        jp      nz,0791h
+        ei      
+        inc     a
+        ret     
+
+ad4887  ld      c,0feh
+ad4889  call    readkey
+        ld      e,a
+        call    chkkey
+        ex      af,af'
+        rlc     c
+        jr      c,ad4889
+        call    readjoy
+        call    chkkey
+        or      80h
+        rrca    
+        rrca    
+        ei      
+        ret     
+
+        dephase
+lnf000  equ     $-a1ad00
+
+a1af00
+        phase   0f200h
+adf200  call    22fbh            ;kell 0f200h-ra másol 0af00h-0afb4h
+        di      
+        ld      hl,4dedh        ;reti
+        ld      (0038h),hl
+;        ld      hl,a38000+01h
+        ld      hl,a38000
+        ld      (adf102+01h),hl
+;        ld      hl,a39700+01h
+        ld      hl,a39700
+        ld      (adf104+01h),hl
+        call    a1ad00          ;0f000h
+waitspc ld      c,0ffh-01h
+        call    readkey
+        cpl
+        and     40h             ;space
+        jr      z,waitspc
+        ret
+
+unpack  push    de
+        ld      de,0d000h
+        push    de
+        call    decompressData
+        pop     hl
+        pop     de
+copyVDP ld      bc,1800h
+copyvdp ld      a,(hl)
+        ex      de,hl
+        call    a1ad99
+        ex      de,hl
+        inc     hl
+        inc     de
+        dec     bc
+        ld      a,c
+        or      b
+        jr      nz,copyvdp
+        ret
+        
+
+; default -m6 encoding: FG0L,G,,12345678,0123456789ABCDEF
+
+NO_BORDER_FX    equ     1
+
+;       org   0ff60h
+
+; HL: compressed data start address
+; DE: decompressed data start address (updated on return, must not overflow)
+
+decompressData:
+        xor   a
+        ld    b, a                      ; initialize shift register
+.l1:    push  de
+        call  readLength                ; get literal sequence length
+        ld    c, e
+        ld    b, d
+        pop   de
+        ldir                            ; copy literal sequence
+.l2:    push  de
+        call  readLength                ; get LZ77 match length - 1
+    if NO_BORDER_FX == 0
+        out   (81h), a
+    endif
+        push  de
+        ld    de, 1000h                 ; Carry = 1 if length is 2 bytes
+        ld    b, 3
+        jr    c, .l3                    ; length == 2?
+        inc   b                         ; length > 2: 4 offset prefix bits
+.l3:    call  readBits.l2
+        ld    b, e
+        call  nc, readBits.l1           ; length == 2?
+        dec   de
+        call  c, readBits
+        pop   bc
+        inc   bc                        ; BC = length
+        ex    (sp), hl                  ; calculate source address,
+        push  hl
+        or    a
+        sbc   hl, de
+        pop   de
+        ldir                            ; and expand match
+        pop   hl
+.l4:    adc   a, a                      ; check flag bit:
+        jr    nc, .l2                   ; LZ77 match?
+        jr    nz, .l1                   ; no, continue with literal sequence
+        ld    a, (hl)
+        inc   hl
+        jr    .l4
+
+; read gamma encoded sequence length (B must be 0)
+
+readLength:
+.l1:    add   a, a
+        jr    nz, .l2
+        ld    a, (hl)
+        inc   hl
+        scf
+        rla
+.l2:    jr    c, readBits
+        inc   b
+        bit   4, b
+        jr    z, .l1                    ; end of data not reached yet?
+    if NO_BORDER_FX == 0
+        xor   a
+        out   (81h), a
+    endif
+        pop   bc                        ; pop return address
+        pop   de
+        ret
+
+readBits:
+        dec   b
+.l1:    ld    de, 1
+        inc   b
+        ret   z
+.l2:    add   a, a
+        jr    nz, .l3
+        ld    a, (hl)
+        inc   hl
+        rla
+.l3:    rl    e
+        rl    d
+        djnz  .l2                       ; Carry = 0 on return if bits are read,
+        ret                             ; not changed otherwise
+
+ad4333  pop     af
+dummy   ei      
+        reti
+
+chkkey  ld      b,07h
+ad4892  ld      a,(hl)
+        or      e
+        cp      0ffh
+        ccf     
+        rl      d
+        inc     hl
+        djnz    ad4892
+        ex      af,af'
+        and     d
+        ret
+
+        dephase
+lnf200  equ     $-a1af00
+
+;a38000  incbin  "batman3.rom",0000h,1700h   ;packed bitmap
+;a39700  incbin  "batman3.rom",1700h,0e00h   ;packed attr
+;a3a500  incbin  "batman3.rom",2500h,0f58h   ;packed bitmap
+;a3b500  incbin  "batman3.rom",3500h,022ah   ;packed attr
+a38000  incbin  "batmanbm2.m6"  ;packed bitmap
+a39700  incbin  "batmanat2.m6"  ;packed attr
+a3a500  incbin  "batmanbm1.m6"  ;packed bitmap
+a3b500  incbin  "batmanat1.m6"  ;packed attr
+
+adc332  dw      0332h,043bh,0659h   ;061ah,0453h,046fh,047ah,0496h,04a1h,04ach,04c7h,04d2h,04ddh,04e8h,0502h,050dh
+        dw      05c0h,05c3h,0ffffh  ;09h   ;0518h,0523h,052eh,0547h,0552h,055dh,0568h,0573h,057eh,0620h
+adc336  dw      0309h,0441h,05b1h,0ffffh    ;08h
+
+
+;ad46b4  db      30h,31h,32h,33h,34h,35h,36h,37h ;b0-b7 row 0  b7-b0 | "7" | "6" | "5" | "4" | "3" | "2" | "1" | "0" |
+;        db      38h,39h,2dh,40h,5ch,5bh,5dh,3bh ;b0-b7 row 1        | ";" | "]" | "[" | "\" | "=" | "-" | "9" | "8" |
+;        db      3ah,62h,2ch,2eh,2fh,5eh,41h,42h ;                   | "B" | "A" | "£" | "/" | "." | "," | "'" | "`" |
+;        db      43h,44h,45h,46h,47h,48h,49h,4ah ;                   | "J" | "I" | "H" | "G" | "F" | "E" | "D" | "C" |
+;        db      4bh,4ch,4dh,4eh,4fh,50h,51h,52h ;                   | "R" | "Q" | "P" | "O" | "N" | "M" | "L" | "K" |
+;        db      53h,54h,55h,56h,57h,58h,59h,5ah ;                   | "Z" | "Y" | "X" | "W" | "V" | "U" | "T" | "S" |
+;        db      0a2h,0a6h,0aah,0a5h,0a7h,031h,032h,033h ;           | F3  | F2  | F1  |CODE | CAP |GRAPH|CTRL |SHIFT|  6
+;        db      034h,035h,0a8h,0a3h,0ach,0aeh,0a9h,0afh ;           | RET | SEL | <== |STOP | TAB | ESC | F5  | F4  |  7
+;        db      0a0h,0adh,0abh,0a4h,061h,05eh,05fh,060h ;           |RIGHT|DOWN | UP  |LEFT | DEL | INS |HOME |SPACE|  8
+;        db      0b9h,0bah,0bch,0bbh,0b8h,0ffh,0ffh,0ffh ;           up,down,left,right,fire
+ad46b4  db      0ach,0a2h,"0","7",0a5h,0afh,0a0h,0a8h   ;BRK xxx F0  F7  LCK ENT SPC ESC
+        db      "I","O","P",061h,"-",05fh,05ch,"0"      ;I   O   P   LFT -   DWN \   0
+        db      "K","L",";",":",060h,0a3h,"9","5"       ;K   L   ;   :   RGT TAB 9   F5
+        db      ",",".","/","8",0a4h,"=",05eh,"4"       ;,   .   /   8   DEL =   UP  F4
+        db      "7","6","5","4","3","2","1","3"         ;7   6   5   4   3   2   1   F3
+        db      "U","Y","T","R","E","W","Q","2"         ;U   Y   T   R   E   W   Q   F2
+        db      "J","H","G","F","D","S","A","1"         ;J   H   G   F   D   S   A   F1 
+        db      "M","N","B","V","C","X","Z","6"         ;M   N   B   V   C   X   Z   F6
+        db      0b9h,0bah,0bch,0bbh,0b8h,0ffh,0ffh,0ffh ;           up,down,left,right,fire
+        ;control  lft  rgt  dwn   up jump carry pause
+;ad4701  db      0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh      ;row0
+;        db      0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh      ;row1
+;        db      0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh      ;row2
+;        db      0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh      ;row3
+;        db      0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh      ;row4
+;        db      0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh      ;row5
+;        db      0ffh,0ffh,0ffh,0ffh,0efh,0ebh,0ffh      ;row6   xxx,xxx,xxx,xxx,code,graph,xxx
+;        db      0ffh,0ffh,0ffh,0ffh,0bfh,0ffh,0ebh      ;row7   xxx,xxx,xxx,xxx,sel ,xxx  ,esc
+;        db      0efh,07fh,0bfh,0dfh,0ffh,0feh,0ffh      ;row8   lft,rgt,dwn,up ,xxx ,space,xxx
+;        db      0fbh,0f7h,0fdh,0feh,0efh,0ffh,0ffh      ;row9   lft,rgt,dwn,up ,fire,xxx  ,xxx
+ad4701  db      0ffh,0ffh,0ffh,0ffh,0bfh,0dfh,07eh      ;row0   xxx,xxx,xxx,xxx,spc ,ent  ,esc/stp
+        db      0ffh,0ffh,0ffh,0fdh,0ffh,0ffh,0ffh      ;row1   xxx,xxx,xxx,o  ,xxx ,xxx ,xxx
+        db      0feh,0fbh,0fdh,0ffh,0ffh,0dfh,0ffh      ;row2   k  ,;  ,l  ,xxx,xxx ,tab  ,xxx
+        db      0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh      ;row3
+        db      0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh      ;row4
+        db      0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh      ;row5   
+        db      0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh      ;row6   
+        db      0ffh,0ffh,0ffh,0ffh,0feh,0ffh,0ffh      ;row7   xxx,xxx,xxx,xxx,m   ,xxx  ,xxx
+        db      0fbh,0f7h,0fdh,0feh,0efh,0ffh,0ffh      ;row8   lft,rgt,dwn,up ,fire,xxx  ,xxx
+        db      0ffh,0ffh,0ffh,0ffh,0ffh,0ffh,0ffh      ;row9
+
+ad4445
+        phase   0445h
+ad0445  dw     ad0451,ad046d,ad0494,ad04c5,ad0500,ad0545
+ad0451  ld      a,l
+        out     (c),a           ;out     (99h),a
+        out     (c),h
+        exx     
+        outi    
+        ld      a,05h
+        add     a,l
+        ld      l,a
+        exx     
+        inc     l
+        ld      a,l
+        and     07h
+        jr      nz,ad4469
+        ld      a,l
+        sub     08h
+        ld      l,a
+        inc     h
+ad4469  djnz    ad0451
+        ei      
+        ret     
+    
+ad046d  ld      a,l
+        out     (c),a           ;out     (99h),a
+        out     (c),h
+        exx     
+        outi    
+        exx     
+        add     a,08h
+        nop     
+        out     (c),a           ;out     (99h),a
+        out     (c),h
+        exx     
+        outi    
+        ld      a,04h
+        add     a,l
+        ld      l,a
+        exx     
+        inc     l
+        ld      a,l
+        and     07h
+        jr      nz,ad4490
+        ld      a,l
+        sub     08h
+        ld      l,a
+        inc     h
+ad4490  djnz    ad046d
+        ei      
+        ret     
+    
+ad0494  ld      a,l
+        out     (c),a           ;out     (99h),a
+        out     (c),h
+        exx     
+        outi    
+        exx     
+        add     a,08h
+        nop     
+        out     (c),a           ;out     (99h),a
+        out     (c),h
+        exx     
+        outi    
+        exx     
+        add     a,08h
+        nop     
+        out     (c),a           ;out     (99h),a
+        out     (c),h
+        exx     
+        outi    
+        inc     l
+        inc     l
+        inc     l
+        exx     
+        inc     l
+        ld      a,l
+        and     07h
+        jr      nz,ad44c1
+        ld      a,l
+        sub     08h
+        ld      l,a
+        inc     h
+ad44c1  djnz    ad0494
+        ei      
+        ret     
+    
+ad04c5  ld      a,l
+        out     (c),a           ;out     (99h),a
+        out     (c),h
+        exx     
+        outi    
+        exx     
+        add     a,08h
+        nop     
+        out     (c),a           ;out     (99h),a
+        out     (c),h
+        exx     
+        outi    
+        exx     
+        add     a,08h
+        nop     
+        out     (c),a           ;out     (99h),a
+        out     (c),h
+        exx     
+        outi    
+        exx     
+        add     a,08h
+        nop     
+        out     (c),a           ;out     (99h),a
+        out     (c),h
+        exx     
+        outi    
+        inc     l
+        inc     l
+        exx     
+        inc     l
+        ld      a,l
+        and     07h
+        jr      nz,ad44fc
+        ld      a,l
+        sub     08h
+        ld      l,a
+        inc     h
+ad44fc  djnz    ad04c5
+        ei      
+        ret     
+    
+ad0500  ld      a,l
+        out     (c),a           ;out     (99h),a
+        out     (c),h
+        exx     
+        outi    
+        exx     
+        add     a,08h
+        nop     
+        out     (c),a           ;out     (99h),a
+        out     (c),h
+        exx     
+        outi    
+        exx     
+        add     a,08h
+        nop     
+        out     (c),a           ;out     (99h),a
+        out     (c),h
+        exx     
+        outi    
+        exx     
+        add     a,08h
+        nop     
+        out     (c),a           ;out     (99h),a
+        out     (c),h
+        exx     
+        outi    
+        exx     
+        add     a,08h
+        nop     
+        out     (c),a           ;out     (99h),a
+        out     (c),h
+        exx     
+        outi    
+        inc     l
+        exx     
+        inc     l
+        ld      a,l
+        and     07h
+        jr      nz,ad4541
+        ld      a,l
+        sub     08h
+        ld      l,a
+        inc     h
+ad4541  djnz    ad0500
+        ei      
+        ret     
+    
+ad0545  ld      a,l
+        out     (c),a           ;out     (99h),a
+        out     (c),h
+        exx     
+        outi    
+        exx     
+        add     a,08h
+        nop     
+        out     (c),a           ;out     (99h),a
+        out     (c),h
+        exx     
+        outi    
+        exx     
+        add     a,08h
+        nop     
+        out     (c),a           ;out     (99h),a
+        out     (c),h
+        exx     
+        outi    
+        exx     
+        add     a,08h
+        nop     
+        out     (c),a           ;out     (99h),a
+        out     (c),h
+        exx     
+        outi    
+        exx     
+        add     a,08h
+        nop     
+        out     (c),a           ;out     (99h),a
+        out     (c),h
+        exx     
+        outi    
+        exx     
+        add     a,08h
+        nop     
+        out     (c),a           ;out     (99h),a
+        out     (c),h
+        exx     
+        outi    
+        exx     
+        inc     l
+        ld      a,l
+        and     07h
+        jr      nz,ad4590
+        ld      a,l
+        sub     08h
+        ld      l,a
+        inc     h
+ad4590  djnz    ad0545
+        ei      
+        ret
+        defs    0594h-$
+        dephase
+ad4445l equ     $-ad4445
+
+ad4619
+        phase   0619h
+ad0619  ld      c,09h
+        di      
+ad461c  ld      b,01h
+        ld      a,l
+ad461f  out     (c),a           ;out     (99h),a
+        out     (c),h
+        dec     c
+        out     (c),e
+        inc     c
+        add     a,08h
+        djnz    ad461f
+        inc     l
+        ld      a,l
+        and     07h
+        jr      nz,ad4636
+        ld      a,l
+        sub     08h
+        ld      l,a
+        inc     h
+ad4636  dec     d
+        jr      nz,ad461c
+        ei      
+        ld      a,48h
+        ld      (0433h),a
+        ret
+        defs    0640h-$
+        dephase
+ad4619l equ     $-ad4619
+
+ad469c
+        phase   069ch
+ad069c  di      
+ad069d  out     (c),l
+        out     (c),h
+        dec     c
+        out     (c),e
+        inc     c
+        ld      a,l
+        dec     l
+        and     07h
+        jr      nz,ad46b0
+        ld      a,l
+        add     a,08h
+        ld      l,a
+        dec     h
+ad46b0  djnz    ad069d
+        ei      
+        ret    
+        defs    06b4h-$
+        dephase
+ad469cl equ     $-ad469c 

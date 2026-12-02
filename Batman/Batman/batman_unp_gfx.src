@@ -1,0 +1,143 @@
+        header  5
+        di
+        ld      sp,0100h
+        exos    24
+        ld      a,c
+        out     (0b1h),a
+        ld      a,0fch
+        out     (0b2h),a
+        inc     a
+        out     (0b3h),a
+
+        ld      bc,011ch
+        ld      d,0c0h
+        exos    16              ;bias
+
+        ld      hl,vlpb
+        ld      de,0ff00h
+        ld      bc,00a0h
+        ldir
+        ld      a,0f0h
+        out     (82h),a
+        ld      a,0c7h
+        out     (83h),a
+
+        ld      hl,a38000+2501h ;a500-b457  batman3.rom pic bitmap
+        ld      de,6000h
+        ld      bc,1800h
+        call    a1ad6ca         ;unpack data to VDP memory
+        ld      de,bmp1
+        call    save
+        ld      hl,8000h
+        call    putdat
+        ld      hl,a38000+3501h ;b500-b729  batman3.rom pic attrib
+        ld      de,6000h
+        ld      bc,1800h
+        call    a1ad6ca         ;unpack data to VDP memory
+        ld      de,attr1
+        call    save
+        ld      hl,0a000h
+        call    putdat
+
+        ld      hl,a38000+01h   ;a500-b457  batman3.rom pic bitmap
+        ld      de,6000h
+        ld      bc,1800h
+        call    a1ad6ca         ;unpack data to VDP memory
+        ld      de,bmp2
+        call    save
+        ld      hl,8000h
+        call    putdat
+        ld      hl,a38000+1701h ;b500-b729  batman3.rom pic attrib
+        ld      de,6000h
+        ld      bc,1800h
+        call    a1ad6ca         ;unpack data to VDP memory
+        ld      de,attr2
+        call    save
+        ld      hl,0a000h
+        call    putdat
+xxx     jr      xxx
+
+save    xor     a
+        exos    2
+        xor     a
+        ld      de,6000h
+        ld      bc,1800h
+        exos    8
+        xor     a
+        exos    3
+        ret
+
+putdat  ld      de,6000h
+        ld      bc,0020h
+        ld      iyl,18h
+putdat3 push    hl
+        ld      ixh,20h
+putdat2 push    hl
+        ld      ixl,08h
+putdat1 ld      a,(de)
+        ld      (hl),a
+        inc     de
+        add     hl,bc
+        dec     ixl
+        jr      nz,putdat1
+        pop     hl
+        inc     hl
+        dec     ixh
+        jr      nz,putdat2
+        pop     hl
+        inc     h
+        dec     iyl
+        jr      nz,putdat3
+        ret
+
+a1ad6ca ld      (adf100+01h),bc
+a1ad6c  ld      b,(hl)
+        inc     b
+        dec     hl
+a1ad6f  ld      a,(hl)
+        ld      (de),a
+        push    bc
+adf100  ld      bc,0000h
+        dec     bc
+        ld      (adf100+01h),bc
+        ld      a,b
+        or      c
+        jr      z,a1ad8e
+        pop     bc
+        inc     de
+        djnz    a1ad6f
+        inc     hl
+        inc     hl
+        inc     hl
+        jr      a1ad6c
+a1ad8e  pop     bc
+        ret
+
+bmp1    dbl     "batman.bm1"
+attr1   dbl     "batman.at1"
+bmp2    dbl     "batman.bm2"
+attr2   dbl     "batman.at2"
+
+vlpb    db      040h,014h,00fh,02fh,000h,020h,000h,000h ;       240  + 72 = 312
+        db      000h,049h,092h,0dbh,0a4h,06dh,0b6h,0ffh
+vsync   db      0feh,09eh,03fh,020h,000h,000h,000h,000h ;       2
+        db      000h,000h,000h,000h,000h,000h,000h,000h
+        db      0f8h,01eh,03fh,000h,000h,000h,000h,000h ;eptxt  8
+        db      000h,0ffh,000h,000h,000h,000h,000h,000h
+        db      0feh,042h,03fh,000h,000h,000h,000h,000h ;epline 2
+        db      000h,0ffh,049h,0d9h,0dbh,0a2h,0a6h,05dh
+vsyncld db      0d6h,002h,03fh,000h,000h,000h,000h,000h ;       18+24
+        db      000h,000h,000h,000h,000h,000h,000h,000h
+        db      0fdh,000h,03fh,000h,000h,000h,000h,000h ;       3
+        db      000h,000h,000h,000h,000h,000h,000h,000h
+        db      0feh,000h,006h,03fh,000h,000h,000h,000h ;       2
+        db      000h,000h,000h,000h,000h,000h,000h,000h
+        db      0ffh,000h,03fh,020h,000h,000h,000h,000h ;       1
+        db      000h,000h,000h,000h,000h,000h,000h,000h
+        db      0efh,002h,006h,03fh,006h,000h,000h,000h ;       17
+        db      000h,000h,000h,000h,000h,000h,000h,000h
+        db      0d7h,003h,03fh,000h,000h,000h,000h,000h ;       19+24
+        db      000h,000h,000h,000h,000h,000h,000h,000h
+
+
+a38000  incbin  "batman3.rom"
