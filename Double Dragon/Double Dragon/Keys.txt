@@ -1,0 +1,9 @@
+O = up
+L = down
+K = left
+; = right
+Space = punch
+O & Space = jump
+Left CTRL = Elbow to left
+Right CTRL = Elbow to right
+ESC = kick in direction of movement

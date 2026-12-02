@@ -1,0 +1,77 @@
+packed  equ     1
+    if packed = 1
+		org		0180h
+    else
+		org		0100h
+        di
+    endif
+                                ;game specific code start
+                                ;remove memory paging from Rom
+
+        ld      hl,4016h        ;source address
+        ld      de,4017h        ;destination address
+
+                                ;Calculates the length of the block to be moved/filled    
+        ;this range works and displays scrolling "Double Dragon", but nothing afterwards
+        ld      bc,4037h-4016h-1  
+                                     
+        ld      (hl),00h        ;Writes a 00h byte to the starting address (401BH).
+        ldir                    ;Load and Increment and Repeat.
+
+                                ;AY register patch code
+        ld      a,02h           ;patch AY register value 02h instead of MSX AY register 0a0h
+        ld      (06c2ch+01h),a
+        ld      (06c34h+01h),a
+        ld      (06c37h+01h),a
+                                ;patch AY register value 03h instead of MSX AY register 0a1h
+        ld      a,0cdh          ;call
+        ld      hl,AYwrite_C
+        ld      (6c2fh),a
+        ld      (6c30h),hl
+        ld      a,3eh
+        ld      (50cbh),a       ;remove game protection
+        ld      hl,0000h
+        ld      (4011h),hl      ;remove im 1
+        ld      a,0c3h
+        ld      hl,dragret
+        ld      (824eh),a
+        ld      (824fh),hl      ;patch pop hl, ei, ret to jump to pop hl, ei, reti in ROM
+        ld      hl,0fa00h
+        ld      de,0fa01h
+        ld      bc,00ffh
+        ld      (hl),l
+        ldir                    ;clear music work area
+
+                                ;game specific code end
+
+        ld      hl,ad1bbf       ;char table
+        ld      (0004h),hl
+        ld      (0f920h),hl
+        ld      hl,0808h        ;VDP ports
+        ld      (0007h),hl
+        ld      a,0c9h
+        ld      (0fd9ah),a      ;extra interrupt routine RET
+        ld      (0fd9fh),a      ;60 Hz interrupt
+        ld      hl,adf3ae
+        ld      de,0f3aeh
+        ld      bc,copyln
+        ldir
+        call    setint
+    if packed = 0
+        defs    0153h-$
+    endif
+        ld      hl,strtmsx
+        ld      de,0038h
+        ld      bc,endmsx-strtmsx
+        ldir
+;        ld      hl,rst20
+        ld      de,0020h
+        ld      c,rst20ln
+        ldir
+
+        ld      hl,(4002h)
+        jp      (hl)
+
+        include "msxROM.src"
+		defs	4000h-$
+        incbin  "Double Dragon - Zemina (1989) [543].rom"
