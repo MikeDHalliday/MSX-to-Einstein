@@ -1,0 +1,75 @@
+packed  equ     1
+    if packed = 1
+        org     0180h            
+    else
+        org     0100h
+    endif
+
+; 1 INITIALIZE
+        di                       
+        ld      sp, 0f380h       
+
+; 2 SYSTEM SHIELDING
+        ld      hl, ad1bbf       ; Einstein char table label from msxROM.src
+        ld      (0004h), hl
+        ld      (0f920h), hl     
+        ld      hl, 0808h        ; Einstein VDP ports (08/09)
+        ld      (0006h), hl
+        ld      a, 0c9h          
+        ld      (0fd9ah), a      
+
+; 3 INTERRUPT REDIRECT
+        ld      hl, strtmsx      
+        ld      de, 0038h
+        ld      bc, endmsx-strtmsx
+        ldir
+        
+        ld      a, 0c3h          
+        ld      (0fd9fh), a      ; Hook for 50Hz sync
+        ld      hl, fm_sync
+        ld      (0fda0h), hl
+
+; 4 HARDWARE PORT PATCHING
+; Redirect MSX PSG ports (A0/A1) to Einstein PSG ports (02/03) 
+; for the initialization code at 45D7h
+        ld      a, 02h
+        ld      (45d8h), a       ; Patch OUT (0A0h) to OUT (02h)
+        ld      a, 03h
+        ld      (45dbh), a       ; Patch OUT (0A1h) to OUT (03h)
+
+; Redirect the main match sound routine at C4D6h
+        ld      a, 0c3h          
+        ld      (0c4d6h), a      
+        ld      hl, match_sound_handler
+        ld      (0c4d7h), hl
+
+; 5 EXECUTE
+        ei                       
+        jp      4010h            
+
+; 6 THE CORRECTED SOUND HANDLER
+match_sound_handler
+        push    bc
+        ld      c, 02h           ; EINSTEIN PSG ADDRESS (NOT 08h)
+        out     (c), a           ; A = Register Index
+        ld      c, 03h           ; EINSTEIN PSG DATA (NOT 09h)
+        out     (c), e           ; E = Data Value
+        pop     bc
+        ret
+
+; 7 SYNC HANDLER
+fm_sync
+        push    af
+        push    hl
+        in      a, (08h)         ; VDP Status handshake
+        ld      a, 80h
+        ld      (0f3e7h), a      
+        pop     hl
+        pop     af
+        reti
+
+; 8 MANDATORY INCLUDES
+        include "msxROM.src"
+        
+        defs    4000h-$
+        incbin  "Football Manager - Addictive Games (1987) [4906].rom"
