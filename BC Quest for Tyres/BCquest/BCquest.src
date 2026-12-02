@@ -1,0 +1,52 @@
+packed  equ     1
+    if packed = 1
+		org		0180h
+    else
+		org		0100h
+        di
+    endif
+                                ;game specific code start
+        ld      hl,4064h        ;clear ROM paging
+        ld      de,4064h+01h
+        ld      bc,4084h-4064h-1
+        ld      (hl),00h
+        ldir
+        ld      a,18h
+        ld      (wrtreg1+5),a   ;kill interrupt enable at screen enable
+;                                ;game specific code end
+
+        ld      hl,ad1bbf       ;char table
+        ld      (0004h),hl
+        ld      (0f920h),hl
+        ld      hl,0808h        ;VDP ports
+        ld      (0006h),hl
+        ld      a,0c9h
+        ld      (0fd9ah),a      ;extra interrupt routine RET
+        ld      hl,adf3ae
+        ld      de,0f3aeh
+        ld      bc,copyln
+        ldir
+        call    setint
+;        ld      a,04h           ;left/right
+;        call    rst_joy
+;        ld      a,05h           ;up/dwn
+;        call    rst_joy
+        
+    if packed = 0
+        defs    0153h-$
+    endif
+        ld      hl,strtmsx
+        ld      de,0038h
+        ld      bc,endmsx-strtmsx
+        ldir
+        ld      hl,(4002h)
+        jp      (hl)
+
+;rst_joy out     (38h),a
+;        call    waitjoy
+;        in      a,(38h)
+;        ret
+
+        include "msxROM.src"
+		defs	4000h-$
+        incbin  "B.C's Quest - Sydney (1985) [GoodMSX] [171].rom"

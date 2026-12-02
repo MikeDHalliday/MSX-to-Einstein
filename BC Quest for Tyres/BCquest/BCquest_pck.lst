@@ -1,0 +1,97 @@
+01   0000             		org		0100h
+02   0100 F3                  di
+03   0101 21 E9 58            ld      hl,packend-1
+04   0104 11 FF CF            ld      de,0d000h-1
+05   0107 01 7D 57            ld      bc,packend-packed
+06   010A ED B8               lddr
+07   010C EB                  ex      de,hl
+08   010D 23                  inc     hl
+09   010E 11 80 01            ld      de,0180h
+10   0111 D5                  push    de
+11   0112             ; default -m6 encoding: FG0L,G,,12345678,0123456789ABCDEF
+12   0112             
+13   0112             NO_BORDER_FX    equ     1
+14   0112             
+15   0112             ;       org   0ff60h
+16   0112             
+17   0112             ; HL: compressed data start address
+18   0112             ; DE: decompressed data start address (updated on return, must not overflow)
+19   0112             
+20   0112             decompressData:
+21   0112 AF                  xor   a
+22   0113 47                  ld    b, a                      ; initialize shift register
+23   0114 D5          .l1:    push  de
+24   0115 CD 49 01            call  readLength                ; get literal sequence length
+25   0118 4B                  ld    c, e
+26   0119 42                  ld    b, d
+27   011A D1                  pop   de
+28   011B ED B0               ldir                            ; copy literal sequence
+29   011D D5          .l2:    push  de
+30   011E CD 49 01            call  readLength                ; get LZ77 match length - 1
+31   0121                 if NO_BORDER_FX == 0
+32   0121~                    out   (81h), a
+33   0121                 endif
+34   0121 D5                  push  de
+35   0122 11 00 10            ld    de, 1000h                 ; Carry = 1 if length is 2 bytes
+36   0125 06 03               ld    b, 3
+37   0127 38 01               jr    c, .l3                    ; length == 2?
+38   0129 04                  inc   b                         ; length > 2: 4 offset prefix bits
+39   012A CD 60 01    .l3:    call  readBits.l2
+40   012D 43                  ld    b, e
+41   012E D4 5B 01            call  nc, readBits.l1           ; length == 2?
+42   0131 1B                  dec   de
+43   0132 DC 5A 01            call  c, readBits
+44   0135 C1                  pop   bc
+45   0136 03                  inc   bc                        ; BC = length
+46   0137 E3                  ex    (sp), hl                  ; calculate source address,
+47   0138 E5                  push  hl
+48   0139 B7                  or    a
+49   013A ED 52               sbc   hl, de
+50   013C D1                  pop   de
+51   013D ED B0               ldir                            ; and expand match
+52   013F E1                  pop   hl
+53   0140 8F          .l4:    adc   a, a                      ; check flag bit:
+54   0141 30 DA               jr    nc, .l2                   ; LZ77 match?
+55   0143 20 CF               jr    nz, .l1                   ; no, continue with literal sequence
+56   0145 7E                  ld    a, (hl)
+57   0146 23                  inc   hl
+58   0147 18 F7               jr    .l4
+59   0149             
+60   0149             ; read gamma encoded sequence length (B must be 0)
+61   0149             
+62   0149             readLength:
+63   0149 87          .l1:    add   a, a
+64   014A 20 04               jr    nz, .l2
+65   014C 7E                  ld    a, (hl)
+66   014D 23                  inc   hl
+67   014E 37                  scf
+68   014F 17                  rla
+69   0150 38 08       .l2:    jr    c, readBits
+70   0152 04                  inc   b
+71   0153 CB 60               bit   4, b
+72   0155 28 F2               jr    z, .l1                    ; end of data not reached yet?
+73   0157                 if NO_BORDER_FX == 0
+74   0157~                    xor   a
+75   0157~                    out   (81h), a
+76   0157                 endif
+77   0157 C1                  pop   bc                        ; pop return address
+78   0158 D1                  pop   de
+79   0159 C9                  ret
+80   015A             
+81   015A             readBits:
+82   015A 05                  dec   b
+83   015B 11 01 00    .l1:    ld    de, 1
+84   015E 04                  inc   b
+85   015F C8                  ret   z
+86   0160 87          .l2:    add   a, a
+87   0161 20 03               jr    nz, .l3
+88   0163 7E                  ld    a, (hl)
+89   0164 23                  inc   hl
+90   0165 17                  rla
+91   0166 CB 13       .l3:    rl    e
+92   0168 CB 12               rl    d
+93   016A 10 F4               djnz  .l2                       ; Carry = 0 on return if bits are read,
+94   016C C9                  ret                             ; not changed otherwise
+95   016D             
+96   016D             packed  incbin  "BCquest.m6"
+97   58EA             packend
