@@ -1,0 +1,400 @@
+packed  equ     1
+    if packed = 1
+		org		0180h           ;packed memory start
+    else
+		org		0100h           ;unpacked memory start
+        di
+    endif
+
+;game specific code start
+
+        ;Remove the MSX primary-slot selection at the cartridge entry while
+        ;keeping DI at 4010h and 4025h so interrupts stay off during Bomb Jack's
+        ;64 KiB relocation loader (BF00h -> FF11h -> 7E00h -> 0000h).
+        ld      hl,4011h
+        ld      de,4012h
+        ld      bc,4025h-4011h-1
+        ld      (hl),00h
+        ldir
+
+        ;Reset all four Einstein CTC channels before setint programs IM 2 so
+        ;no leftover DOS/BIOS interrupt or IUS state remains active.
+        ld      b,02h
+        ld      a,03h
+bjclrctc
+        out     (28h),a
+        out     (29h),a
+        out     (2ah),a
+        out     (2bh),a
+        djnz    bjclrctc
+
+        ;The loader's slot-switch helper is not needed on the Einstein.
+        ld      a,0c9h
+        ld      (0bf8eh),a
+
+        ;Install the input adapter, ISR epilogue, and IM 2 vector table in
+        ;unused ROM padding. The loader keeps DI active until BEA7h, after it
+        ;relocates 8000h-BFFFh to 4000h-7FFFh (putting this block at 7B30h).
+        ld      hl,bjhelper_src
+        ld      de,0bb30h
+        ld      bc,bjhelper_end-bjhelper
+        ldir
+
+        ;Mirror bjisrret to its relocated address before relocation so
+        ;4054h -> bjisrret is valid both before and after relocation.
+        ld      hl,bjhelper_src+(bjisrret-bjhelper)
+        ld      de,bjisrret
+        ld      bc,0005h
+        ldir
+
+        ;Keep Einstein IM 2 active; neutralize MSX IM 1 at BE83h (-> 0003h).
+        ld      hl,0000h
+        ld      (0be83h),hl
+
+        ;Einstein interrupts come from the CTC rather than VDP VBlank, so do
+        ;not skip the frame counter and sound tick when VDP bit 7 is clear.
+        xor     a
+        ld      (403dh),a
+        ld      (403eh),a
+        ld      (403fh),a
+
+        ;Replace MSX joystick reads (3-byte in a,(a2h)+cpl) with idle (00h).
+        ld      a,0cdh
+        ld      (0bd4ch),a
+        ld      hl,bjjoy_idle
+        ld      (0bd4dh),hl
+        ld      (0bd62h),a
+        ld      hl,bjjoy_msxstate
+        ld      (0bd63h),hl
+
+        ;Patch MSX keyboard row 8 scan (arrows + SPACE + 1) at BD6Bh -> 7D6Bh.
+        ld      a,0cdh
+        ld      (0bd6bh),a
+        ld      hl,bjreadrow
+        ld      (0bd6ch),hl
+        xor     a
+        ld      (0bd6eh),a
+
+        ;Patch MSX keyboard row 6 scan (GRAPH / 2P Start) at BD8Ah -> 7D8Ah.
+        ld      a,0cdh
+        ld      (0bd8ah),a
+        ld      hl,bjreadrow
+        ld      (0bd8bh),hl
+        xor     a
+        ld      (0bd8dh),a
+
+        ;The boot loader also polls keyboard row 7; replace its PPI read.
+        ld      a,0cdh
+        ld      (0bf59h),a
+        ld      hl,bjreadrow
+        ld      (0bf5ah),hl
+        xor     a
+        ld      (0bf5ch),a
+
+        ;Map MSX VDP data port 98h to Einstein port 08h.
+        ld      a,08h
+        ld      (0baefh),a
+        ld      (0bafeh),a
+        ld      (0bb0ch),a
+        ld      (0bb16h),a
+        ld      (0bf7eh),a
+
+        ;Map MSX VDP control/status port 99h to Einstein port 09h.
+        ld      a,09h
+        ld      (0403bh),a
+        ld      (0bae1h),a
+        ld      (0bae6h),a
+        ld      (0bb1bh),a
+        ld      (0bb20h),a
+        ld      (0bb26h),a
+        ld      (0bb2dh),a
+        ld      (0bf17h),a
+        ld      (0bf1bh),a
+        ld      (0bf65h),a
+        ld      (0bf69h),a
+        ld      (0bf70h),a
+        ld      (0bf74h),a
+        ld      (0bf78h),a
+        ld      (0bfa7h),a
+        ld      (0bfabh),a
+        ld      (0bfaeh),a
+
+        ;Route the ISR epilogue through a helper so it can preserve EI and RETI.
+        ld      a,0c3h
+        ld      (04054h),a
+        ld      hl,bjisrret
+        ld      (04055h),hl
+
+        ;Einstein CTC channel 2 has no external trigger connected. Auto-start
+        ;its timer so its zero-crossing output can clock channel 3.
+        ld      a,037h
+        ld      (setint+17),a
+
+        ;Point CTC IM 2 to bjintsrv (7CA0h) instead of 1DF0h, which Bomb Jack's
+        ;4000h->0000h loader overwrites.
+        ld      hl,bjintsrv
+        ld      (setint+4),hl
+        ld      a,high bjintsrv
+        ld      (setint+7),a
+        ld      a,low bjintsrv
+        ld      (setint+11),a
+
+        ;Keep Einstein AY Port A=output (bit 6=1) and Port B=input (bit 7=0)
+        ;in all Reg 7 writes so keyboard scanning continues to work.
+        ld      a,078h
+        ld      (0bcf2h),a
+        ld      (0be65h),a
+        ld      a,058h
+        ld      (0bd0eh),a
+        ld      a,078h
+        ld      (0bf49h),a
+
+        ;Map MSX AY address port A0h to Einstein port 02h.
+        ld      a,02h
+        ld      (0bcd1h),a
+        ld      (0bcd9h),a
+        ld      (0bcedh),a
+        ld      (0bd1dh),a
+        ld      (0bd31h),a
+        ld      (0bd43h),a
+        ld      (0bd4bh),a
+        ld      (0bd59h),a
+        ld      (0bd61h),a
+        ld      (0be43h),a
+        ld      (0be4dh),a
+        ld      (0be57h),a
+        ld      (0be63h),a
+        ld      (0bf47h),a
+        ld      (0bf4fh),a
+
+        ;Map MSX AY data/read ports A1h/A2h to Einstein port 03h.
+        ld      a,03h
+        ld      (0bcd6h),a
+        ld      (0bce3h),a
+        ld      (0bcf4h),a
+        ld      (0bd10h),a
+        ld      (0bd22h),a
+        ld      (0bd34h),a
+        ld      (0bd47h),a
+        ld      (0bd5dh),a
+        ld      (0be48h),a
+        ld      (0be52h),a
+        ld      (0be5ch),a
+        ld      (0be67h),a
+        ld      (0bf4bh),a
+        ld      (0bf53h),a
+
+        jp      bjhelper_after
+
+bjhelper_src
+        phase   07b30h
+
+bjhelper
+bjreadrow
+        push    bc
+        push    hl
+        ld      b,00h
+        and     0fh
+        cp      06h
+        jr      z,bjkeyrow6
+        cp      07h
+        jr      z,bjkeyrow7
+        cp      08h
+        jr      z,bjkeyrow8
+        pop     hl
+        pop     bc
+        ld      a,0ffh
+        ret
+
+bjkeyrow6
+        ;MSX Row 6 bit 2 = GRAPH (used for 2-Player Start / P2 trigger)
+        ;Einstein Row 0F7h bit 5 = '2' key, Row 0FEh bit 2 = CTRL
+        ld      b,0ffh
+        ld      a,0f7h
+        call    bjrdkrow
+        bit     5,a
+        jr      nz,bjr6_no2
+        res     2,b
+bjr6_no2
+        ld      a,0feh
+        call    bjrdkrow
+        bit     2,a
+        jr      nz,bjr6_noctrl
+        res     2,b
+bjr6_noctrl
+        ld      a,b
+        pop     hl
+        pop     bc
+        ret
+
+bjkeyrow7
+        ld      a,0feh
+        call    bjrdkrow
+        ld      l,a
+        ld      h,a
+        rlca
+        rlca
+        rlca
+        rl      b
+        scf
+        rl      b
+        ld      a,07fh
+        call    bjrdkrow
+        rlca
+        rl      b
+        rlc     l
+        rl      b
+        ld      a,0fbh
+        call    bjrdkrow
+        ld      l,a
+        rlca
+        rlca
+        rlca
+        rl      b
+        rlc     h
+        rl      b
+        rlc     l
+        rl      b
+        ld      a,0f7h
+        call    bjrdkrow
+        rlca
+        rl      b
+        ld      a,b
+        pop     hl
+        pop     bc
+        ret
+
+bjkeyrow8
+        ;Start with all MSX Row 8 bits inactive (1)
+        ld      b,0ffh
+        ;Einstein Row 0FBh - bit 4 = RIGHT (MSX bit 7)
+        ld      a,0fbh
+        call    bjrdkrow
+        bit     4,a
+        jr      nz,bjr8_noright
+        res     7,b
+bjr8_noright
+        ;Einstein Row 0FDh - bit 5 = DOWN (MSX bit 6), bit 3 = LEFT (MSX bit 4)
+        ld      a,0fdh
+        call    bjrdkrow
+        bit     5,a
+        jr      nz,bjr8_nodown
+        res     6,b
+bjr8_nodown
+        bit     3,a
+        jr      nz,bjr8_noleft
+        res     4,b
+bjr8_noleft
+        ;Einstein Row 07Fh - bit 4 = UP (MSX bit 5)
+        ld      a,07fh
+        call    bjrdkrow
+        bit     4,a
+        jr      nz,bjr8_noup
+        res     5,b
+bjr8_noup
+        ;Einstein Row 0FEh - bit 6 = SPACE (MSX bit 0)
+        ld      a,0feh
+        call    bjrdkrow
+        bit     6,a
+        jr      nz,bjr8_nospace
+        res     0,b
+bjr8_nospace
+        ;Einstein Row 0F7h bit 6 = '1' key -> MSX bit 0 (1P Start / Jump)
+        ld      a,0f7h
+        call    bjrdkrow
+        bit     6,a
+        jr      nz,bjr8_no1
+        res     0,b
+bjr8_no1
+        ld      a,b
+        pop     hl
+        pop     bc
+        ret
+
+bjrdkrow
+        ld      c,a
+        ld      a,0eh
+        out     (02h),a
+        ld      a,c
+        out     (03h),a
+        ld      a,0fh
+        out     (02h),a
+        in      a,(02h)
+        ret
+
+bjjoy_idle
+        xor     a
+        ret
+
+bjjoy_msxstate
+        xor     a
+        ret
+
+bjisrret
+        exx
+        ex      af,af'
+        ei
+        reti
+
+        defs    07ca0h-$,00h
+bjintsrv
+        dw      bjdummy,bjdummy,bjdummy,0038h
+
+bjdummy
+        ei
+        reti
+
+bjhelper_end
+        dephase
+
+bjhelper_after
+
+;game specific code end
+
+        ld      hl,ad1bbf       ;char table
+        ld      (0004h),hl
+        ld      (0f920h),hl
+        
+        ld      hl,0808h        ;Einstein VDP ports
+        ld      (0006h),hl
+
+        ld      a,0c9h
+        ld      (0fd9ah),a      ;extra interrupt routine RET
+        ld      (0fd9fh),a      ;60 Hz interrupt
+
+        ld      hl,adf3ae
+        ld      de,0f3aeh
+        ld      bc,copyln
+        ldir
+
+        call    setint
+    if packed = 0
+        defs    0153h-$
+    endif
+        ld      hl,strtmsx
+        ld      de,0038h
+        ld      bc,endmsx-strtmsx
+        ldir
+;        ld      hl,rst20
+        ld      de,0020h
+        ld      c,rst20ln
+        ldir
+
+        xor     a
+        ld      hl,3800h
+        ld      bc,0800h
+        call    tt0056          ;fill vram with specified byte
+
+        ld      a,07h
+        out     (02h),a
+        ld      a,78h
+        out     (03h),a
+
+        di
+        ld      hl,(4002h)
+        jp      (hl)
+
+        include "msxROM.src"
+		defs	4000h-$
+
+        incbin  "Bomb Jack - Sega (1983) [256].rom"

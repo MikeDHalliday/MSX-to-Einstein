@@ -1,0 +1,7 @@
+Start 1-Player Game — SPACE
+Move Left — LEFT cursor arrow (Einstein row FDh, bit 6)
+Move Right — RIGHT cursor arrow (Einstein row FBh, bit 4)
+Jump / Flap Up — UP cursor arrow (Einstein row F7h, bit 6)
+Drop / Glide Down — DOWN cursor arrow (Einstein row FDh, bit 5)
+Jump / Hover / Action — SPACE (Einstein row FEh, bit 6)
+Hover / Secondary Button (GRAPH on MSX) — CTRL (Einstein row FEh, bit 2, mapped via bjkeyrow6)
