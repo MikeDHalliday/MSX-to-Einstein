@@ -1,5 +1,3 @@
-Hi and welcome to my Tatung Einstein git hub repository.
-
 Here you will find many MSX 1 rom conversions that run on the Tatung Einstein.
 
 These machines share similar hardware with only some memory and I/O addressing differences.
