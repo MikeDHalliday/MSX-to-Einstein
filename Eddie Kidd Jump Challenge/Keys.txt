@@ -1,0 +1,15 @@
+Motorbike:
+Down arrow - accelerate
+Up Arrow - Brake
+N - Accelerate (Hold down for more speed)
+Gears change automatically
+
+V sitback
+B sit forward
+
+BMX
+N and M peddle
+
+
+
+ALT - change direction (Used to face to the right) when you have reached your maximum distance
